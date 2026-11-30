@@ -1,10 +1,9 @@
-
-// =====================================================
+// ======================================================
 // EVA - ENTORNO VIRTUAL DE APRENDIZAJE
-// VERSION MEJORADA - FIREBASE + ACTIVIDADES + PROGRESO
-// =====================================================
+// SISTEMA EDUCATIVO COMPLETO
+// ======================================================
 
-// FIREBASE
+// 1. CONEXIÓN CON FIREBASE
 const firebaseConfig = {
     apiKey: "AIzaSyAeAEzuC5iXEA3xo512Z2KIymflHPTZABc",
     authDomain: "eva-plataforma-educativa-612ce.firebaseapp.com",
@@ -21,1064 +20,1903 @@ if (!firebase.apps.length) {
 const auth = firebase.auth();
 const db = firebase.firestore();
 
-// MATERIAS: SE CARGAN DESDE js/data.js
-const listaMaterias = typeof materias !== "undefined"
+const materiasEVA = typeof materias !== "undefined"
     ? materias
-    : (typeof subjects !== "undefined" ? subjects : []);
-
-let usuario = "";
-let correoUsuario = "";
-let progreso = {};
-let calificaciones = {};
-let respuestasPracticas = {};
-let datosCargados = false;
-let materiaSeleccionada = null;
-let moduloSeleccionado = null;
+    : subjects.map(m => ({
+        ...m,
+        nombre: m.name,
+        icono: m.icon,
+        modulos: m.modules
+    }));
 
 const main = document.getElementById("main-content");
 
-// =====================================================
-// BANCO DE ACTIVIDADES POR MATERIA
-// Cada materia tiene preguntas relacionadas con su tema.
-// =====================================================
+let usuario = "";
+let correo = "";
+let progreso = {};
+let calificaciones = {};
+let respuestasPracticas = {};
+let puntos = 0;
+let datosCargados = false;
 
-const actividades = [
-    {
-        pregunta: "¿Qué es un algoritmo?",
-        opciones: ["Una secuencia ordenada de pasos", "Un componente físico", "Un programa para dibujar"],
-        correcta: 0,
-        explicacion: "Un algoritmo es una serie de pasos ordenados para resolver un problema.",
-        verdadero: "Un algoritmo permite organizar los pasos para resolver un problema.",
-        falso: "Un algoritmo solamente puede utilizarse en computadoras.",
-        concepto: "Algoritmo",
-        definicion: "Conjunto ordenado de instrucciones para resolver un problema.",
-        reto: "Escribe los pasos de un algoritmo para calcular el promedio de tres calificaciones."
-    },
-    {
-        pregunta: "¿Qué lenguaje se utiliza para estructurar el contenido de una página web?",
-        opciones: ["HTML", "Excel", "Python únicamente"],
-        correcta: 0,
-        explicacion: "HTML organiza los elementos y el contenido de una página web.",
-        verdadero: "HTML permite crear la estructura de una página web.",
-        falso: "CSS es el lenguaje principal para almacenar datos en una página web.",
-        concepto: "HTML",
-        definicion: "Lenguaje de marcado utilizado para estructurar páginas web.",
-        reto: "Describe cómo organizarías una página web para una institución educativa."
-    },
-    {
-        pregunta: "¿Para qué sirve una base de datos?",
-        opciones: ["Almacenar y organizar información", "Aumentar el brillo", "Editar fotografías"],
-        correcta: 0,
-        explicacion: "Una base de datos permite guardar, organizar, consultar y administrar información.",
-        verdadero: "Una base de datos permite organizar información.",
-        falso: "Una base de datos no permite realizar consultas.",
-        concepto: "Base de datos",
-        definicion: "Conjunto organizado de información que puede consultarse y actualizarse.",
-        reto: "Diseña una pequeña tabla para registrar estudiantes, nombres y calificaciones."
-    },
-    {
-        pregunta: "¿Cuál es una función de un sistema operativo?",
-        opciones: ["Administrar los recursos del equipo", "Fabricar electricidad", "Crear conexiones físicas"],
-        correcta: 0,
-        explicacion: "El sistema operativo administra el hardware, los programas y los recursos del dispositivo.",
-        verdadero: "El sistema operativo administra los recursos de una computadora.",
-        falso: "Un sistema operativo no permite ejecutar aplicaciones.",
-        concepto: "Sistema operativo",
-        definicion: "Software que administra los recursos de un dispositivo.",
-        reto: "Menciona tres tareas que realizas en una computadora y explica cómo interviene el sistema operativo."
-    },
-    {
-        pregunta: "¿Qué identifica una dirección IP?",
-        opciones: ["Un dispositivo dentro de una red", "El tamaño de una pantalla", "La marca de un teclado"],
-        correcta: 0,
-        explicacion: "La dirección IP identifica un dispositivo dentro de una red para permitir la comunicación.",
-        verdadero: "Las direcciones IP permiten identificar dispositivos en una red.",
-        falso: "Una dirección IP es un tipo de memoria RAM.",
-        concepto: "Dirección IP",
-        definicion: "Identificador numérico asignado a un dispositivo en una red.",
-        reto: "Explica por qué los dispositivos conectados a una red necesitan identificarse."
-    },
-    {
-        pregunta: "¿Qué se debe hacer primero ante una falla técnica?",
-        opciones: ["Identificar y analizar el problema", "Desarmar todo inmediatamente", "Eliminar todos los archivos"],
-        correcta: 0,
-        explicacion: "Un diagnóstico adecuado permite encontrar la causa del problema antes de intervenir el equipo.",
-        verdadero: "El diagnóstico ayuda a identificar la causa de una falla.",
-        falso: "Siempre es necesario reemplazar todas las piezas cuando un equipo falla.",
-        concepto: "Diagnóstico",
-        definicion: "Proceso de identificación de la causa de un problema técnico.",
-        reto: "Un computador no enciende. Escribe tres comprobaciones iniciales que realizarías de forma segura."
-    },
-    {
-        pregunta: "¿Para qué sirve una hoja de cálculo?",
-        opciones: ["Organizar datos y realizar cálculos", "Reparar componentes", "Instalar redes"],
-        correcta: 0,
-        explicacion: "Las hojas de cálculo permiten organizar datos, utilizar fórmulas y crear gráficos.",
-        verdadero: "Una hoja de cálculo permite realizar operaciones matemáticas.",
-        falso: "Las hojas de cálculo no permiten organizar información.",
-        concepto: "Hoja de cálculo",
-        definicion: "Herramienta digital para organizar datos y realizar operaciones.",
-        reto: "Imagina una tabla de gastos mensuales. Escribe qué columnas incluirías y qué cálculo realizarías."
-    },
-    {
-        pregunta: "¿Cuál es una buena práctica de ciberseguridad?",
-        opciones: ["Utilizar contraseñas seguras", "Compartir contraseñas", "Abrir todos los enlaces desconocidos"],
-        correcta: 0,
-        explicacion: "Las contraseñas seguras y únicas ayudan a proteger las cuentas y la información.",
-        verdadero: "La autenticación en dos pasos ayuda a proteger las cuentas.",
-        falso: "Es seguro compartir una contraseña con cualquier persona.",
-        concepto: "Ciberseguridad",
-        definicion: "Prácticas y herramientas para proteger sistemas y datos digitales.",
-        reto: "Escribe cinco recomendaciones para proteger una cuenta en internet."
-    },
-    {
-        pregunta: "¿Qué es el aprendizaje automático?",
-        opciones: ["Una técnica que permite aprender patrones a partir de datos", "Un tipo de teclado", "Un sistema de impresión"],
-        correcta: 0,
-        explicacion: "El aprendizaje automático permite que un sistema identifique patrones a partir de datos.",
-        verdadero: "La inteligencia artificial puede utilizar datos para reconocer patrones.",
-        falso: "La inteligencia artificial siempre funciona sin datos.",
-        concepto: "Aprendizaje automático",
-        definicion: "Método que permite a los sistemas aprender patrones a partir de datos.",
-        reto: "Propón una situación cotidiana en la que la inteligencia artificial pueda ayudar."
-    },
-    {
-        pregunta: "¿Qué significa ser un ciudadano digital responsable?",
-        opciones: ["Respetar a otras personas y actuar responsablemente en internet", "Publicar datos privados", "Difundir información sin verificar"],
-        correcta: 0,
-        explicacion: "La ciudadanía digital implica respeto, responsabilidad y pensamiento crítico en los espacios digitales.",
-        verdadero: "Debemos respetar la privacidad de otras personas en internet.",
-        falso: "En internet no existen responsabilidades por nuestras acciones.",
-        concepto: "Ciudadanía digital",
-        definicion: "Participación responsable, segura y respetuosa en entornos digitales.",
-        reto: "Escribe tres reglas para convivir respetuosamente en una comunidad virtual."
-    },
-    {
-        pregunta: "¿Cuál es el resultado de 8 × 7?",
-        opciones: ["56", "48", "64"],
-        correcta: 0,
-        explicacion: "Ocho multiplicado por siete es igual a cincuenta y seis.",
-        verdadero: "La multiplicación es una operación matemática.",
-        falso: "La división y la multiplicación son operaciones sin relación.",
-        concepto: "Multiplicación",
-        definicion: "Operación matemática que representa una suma repetida.",
-        reto: "Crea un problema cotidiano que se resuelva utilizando una multiplicación."
-    },
-    {
-        pregunta: "¿Cómo se calcula la velocidad media?",
-        opciones: ["Distancia dividida para tiempo", "Tiempo dividido para masa", "Masa multiplicada por volumen"],
-        correcta: 0,
-        explicacion: "La velocidad media se calcula dividiendo la distancia recorrida para el tiempo empleado.",
-        verdadero: "La velocidad relaciona la distancia recorrida con el tiempo.",
-        falso: "La velocidad se mide únicamente en kilogramos.",
-        concepto: "Velocidad",
-        definicion: "Magnitud que relaciona la distancia recorrida con el tiempo.",
-        reto: "Un vehículo recorre 100 kilómetros en 2 horas. Calcula su velocidad media."
-    },
-    {
-        pregunta: "¿Qué permite la comprensión lectora?",
-        opciones: ["Interpretar y entender un texto", "Contar palabras sin leer", "Cambiar el tamaño de una hoja"],
-        correcta: 0,
-        explicacion: "La comprensión lectora permite interpretar ideas, reconocer información y analizar textos.",
-        verdadero: "Comprender un texto implica identificar sus ideas principales.",
-        falso: "Leer consiste solamente en pronunciar palabras.",
-        concepto: "Idea principal",
-        definicion: "Información central que desarrolla un texto.",
-        reto: "Escribe un párrafo breve y señala cuál sería su idea principal."
-    },
-    {
-        pregunta: "¿Cuál es la traducción de 'Good morning'?",
-        opciones: ["Buenos días", "Buenas noches", "Hasta luego"],
-        correcta: 0,
-        explicacion: "'Good morning' es una expresión que se utiliza para saludar por la mañana.",
-        verdadero: "Hello es una forma de saludar en inglés.",
-        falso: "Goodbye significa buenos días.",
-        concepto: "Greeting",
-        definicion: "A word or expression used to say hello to someone.",
-        reto: "Escribe cinco saludos en inglés y su traducción al español."
-    },
-    {
-        pregunta: "¿Qué es un emprendimiento?",
-        opciones: ["Una iniciativa para desarrollar una idea o negocio", "Una operación matemática", "Un sistema operativo"],
-        correcta: 0,
-        explicacion: "Un emprendimiento transforma una idea en un proyecto que busca generar valor.",
-        verdadero: "Un plan de negocios ayuda a organizar un emprendimiento.",
-        falso: "Para emprender no es necesario identificar las necesidades de los clientes.",
-        concepto: "Emprendimiento",
-        definicion: "Iniciativa que busca desarrollar una idea y crear valor.",
-        reto: "Propón una idea de negocio para resolver una necesidad de tu comunidad."
-    }
+let materiaActual = 0;
+let moduloActual = 0;
+let sopaActual = null;
+let letrasSeleccionadas = [];
+
+// ======================================================
+// 2. CONTENIDO EDUCATIVO DE LAS 15 MATERIAS
+// ======================================================
+
+const contenidoMaterias = [
+
+{
+    palabras:["ALGORITMO","VARIABLE","CODIGO","LOGICA","DATO"],
+    concepto:"Algoritmo",
+    definicion:"Conjunto ordenado de pasos que permite resolver un problema.",
+    pregunta:"¿Qué es un algoritmo?",
+    opciones:["Una secuencia de pasos para resolver un problema","Una parte física del computador","Un programa para dibujar"],
+    correcta:0,
+    reto:"Escribe los pasos de un algoritmo para calcular el promedio de tres calificaciones.",
+    video:"algoritmos y lógica de programación para principiantes"
+},
+
+{
+    palabras:["HTML","CSS","WEB","ETIQUETA","ESTILO"],
+    concepto:"HTML",
+    definicion:"Lenguaje de marcado que permite organizar el contenido de una página web.",
+    pregunta:"¿Qué tecnología organiza la estructura de una página web?",
+    opciones:["HTML","Excel","Antivirus"],
+    correcta:0,
+    reto:"Describe cómo organizarías una página web para tu colegio.",
+    video:"HTML y CSS desde cero español"
+},
+
+{
+    palabras:["DATO","TABLA","SQL","CAMPO","REGISTRO"],
+    concepto:"Base de datos",
+    definicion:"Conjunto organizado de información que puede almacenarse, consultarse y actualizarse.",
+    pregunta:"¿Para qué sirve una base de datos?",
+    opciones:["Guardar y organizar información","Editar fotografías","Aumentar el volumen del computador"],
+    correcta:0,
+    reto:"Diseña una tabla de estudiantes con nombre, curso y calificación.",
+    video:"bases de datos SQL básico español"
+},
+
+{
+    palabras:["SISTEMA","PROCESO","MEMORIA","ARCHIVO","LINUX"],
+    concepto:"Sistema operativo",
+    definicion:"Software encargado de administrar los recursos de un dispositivo.",
+    pregunta:"¿Cuál es una función del sistema operativo?",
+    opciones:["Administrar los recursos del computador","Fabricar componentes","Crear electricidad"],
+    correcta:0,
+    reto:"Menciona tres actividades que realiza un sistema operativo.",
+    video:"sistemas operativos explicación educativa"
+},
+
+{
+    palabras:["RED","IP","ROUTER","WIFI","CONEXION"],
+    concepto:"Dirección IP",
+    definicion:"Identificador que permite reconocer un dispositivo dentro de una red.",
+    pregunta:"¿Para qué sirve una dirección IP?",
+    opciones:["Identificar un dispositivo en una red","Medir la pantalla","Guardar fotografías"],
+    correcta:0,
+    reto:"Explica por qué los dispositivos necesitan una red para compartir información.",
+    video:"redes informáticas dirección IP español"
+},
+
+{
+    palabras:["CPU","RAM","DISCO","TECLADO","SOPORTE"],
+    concepto:"Diagnóstico técnico",
+    definicion:"Proceso de revisión para encontrar la causa de una falla tecnológica.",
+    pregunta:"¿Qué debemos hacer primero ante una falla técnica?",
+    opciones:["Diagnosticar el problema","Desarmar todo sin revisar","Borrar los archivos"],
+    correcta:0,
+    reto:"Un computador no enciende. Escribe tres comprobaciones iniciales que realizarías.",
+    video:"soporte técnico mantenimiento computadoras"
+},
+
+{
+    palabras:["TEXTO","CELDA","FORMULA","GRAFICO","HOJA"],
+    concepto:"Hoja de cálculo",
+    definicion:"Herramienta que organiza datos en celdas y permite realizar operaciones.",
+    pregunta:"¿Para qué sirve una hoja de cálculo?",
+    opciones:["Organizar datos y realizar cálculos","Reparar pantallas","Configurar redes"],
+    correcta:0,
+    reto:"Crea una tabla imaginaria de gastos semanales y explica cómo sumarías sus valores.",
+    video:"Excel básico fórmulas español"
+},
+
+{
+    palabras:["CLAVE","VIRUS","PHISHING","FIREWALL","PRIVACIDAD"],
+    concepto:"Ciberseguridad",
+    definicion:"Conjunto de prácticas para proteger dispositivos, sistemas e información.",
+    pregunta:"¿Cuál es una buena práctica de seguridad informática?",
+    opciones:["Utilizar contraseñas seguras","Compartir contraseñas","Abrir cualquier enlace"],
+    correcta:0,
+    reto:"Escribe cinco consejos para proteger una cuenta personal.",
+    video:"ciberseguridad para estudiantes español"
+},
+
+{
+    palabras:["DATOS","ROBOT","PATRON","ENTRENAR","INTELIGENCIA"],
+    concepto:"Aprendizaje automático",
+    definicion:"Método que permite identificar patrones a partir de datos.",
+    pregunta:"¿Qué permite el aprendizaje automático?",
+    opciones:["Identificar patrones en los datos","Reparar cables","Aumentar la pantalla"],
+    correcta:0,
+    reto:"Propón una situación escolar en la que la inteligencia artificial pueda ayudar.",
+    video:"inteligencia artificial aprendizaje automático español"
+},
+
+{
+    palabras:["RESPETO","HUELLA","ETICA","DERECHOS","PRIVACIDAD"],
+    concepto:"Ciudadanía digital",
+    definicion:"Participación responsable, segura y respetuosa en los espacios digitales.",
+    pregunta:"¿Qué significa ser responsable en internet?",
+    opciones:["Respetar a las personas y cuidar la información","Publicar datos privados","Compartir noticias falsas"],
+    correcta:0,
+    reto:"Escribe tres reglas para convivir respetuosamente en internet.",
+    video:"ciudadanía digital ética y privacidad"
+},
+
+{
+    palabras:["SUMA","RESTA","FRACCION","ALGEBRA","ECUACION"],
+    concepto:"Pensamiento matemático",
+    definicion:"Capacidad de analizar situaciones y resolver problemas utilizando conceptos matemáticos.",
+    pregunta:"¿Cuál es el resultado de 8 × 7?",
+    opciones:["56","48","64"],
+    correcta:0,
+    reto:"Inventa un problema cotidiano que se resuelva con una multiplicación.",
+    video:"matemáticas bachillerato ejercicios resueltos"
+},
+
+{
+    palabras:["FUERZA","MASA","ENERGIA","TIEMPO","VELOCIDAD"],
+    concepto:"Velocidad",
+    definicion:"Magnitud que relaciona la distancia recorrida con el tiempo empleado.",
+    pregunta:"¿Cómo se calcula la velocidad media?",
+    opciones:["Distancia dividida para tiempo","Tiempo dividido para masa","Masa multiplicada por volumen"],
+    correcta:0,
+    reto:"Un vehículo recorre 100 km en 2 horas. Calcula su velocidad media.",
+    video:"física movimiento velocidad leyes de Newton"
+},
+
+{
+    palabras:["LECTURA","TEXTO","IDEA","VERBO","CUENTO"],
+    concepto:"Idea principal",
+    definicion:"Información central que desarrolla un texto.",
+    pregunta:"¿Qué permite la comprensión lectora?",
+    opciones:["Interpretar y entender un texto","Contar palabras sin comprender","Cambiar el tamaño de una hoja"],
+    correcta:0,
+    reto:"Escribe un párrafo y señala cuál es su idea principal.",
+    video:"comprensión lectora lengua y literatura"
+},
+
+{
+    palabras:["HELLO","BOOK","SCHOOL","FRIEND","WATER"],
+    concepto:"Vocabulary",
+    definicion:"Vocabulary significa vocabulario: conjunto de palabras de un idioma.",
+    pregunta:"¿Qué significa Good morning?",
+    opciones:["Buenos días","Buenas noches","Hasta luego"],
+    correcta:0,
+    reto:"Escribe cinco saludos en inglés con su traducción.",
+    video:"English vocabulary beginner español"
+},
+
+{
+    palabras:["IDEA","CLIENTE","VENTA","COSTO","NEGOCIO"],
+    concepto:"Emprendimiento",
+    definicion:"Iniciativa que transforma una idea en un proyecto que busca crear valor.",
+    pregunta:"¿Qué es un emprendimiento?",
+    opciones:["Una iniciativa para desarrollar una idea y crear valor","Una operación matemática","Un sistema operativo"],
+    correcta:0,
+    reto:"Propón un pequeño negocio que resuelva una necesidad de tu comunidad.",
+    video:"emprendimiento plan de negocios para estudiantes"
+}
+
 ];
 
-// =====================================================
-// UTILIDADES
-// =====================================================
+// ======================================================
+// 3. FUNCIONES GENERALES
+// ======================================================
 
 function escapar(texto) {
-    return String(texto ?? "").replace(/[&<>"']/g, caracter => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#039;"
-    }[caracter]));
+    return String(texto ?? "").replace(/[&<>"']/g, letra => ({
+        "&":"&amp;",
+        "<":"&lt;",
+        ">":"&gt;",
+        '"':"&quot;",
+        "'":"&#039;"
+    }[letra]));
 }
 
-function nombreMateria(materia) {
-    return materia.nombre || materia.name || "Materia";
+function nombreMateria(m) {
+    return m.nombre || m.name || "Materia";
 }
 
-function modulosMateria(materia) {
-    return materia.modulos || materia.modules || [];
+function listaModulos(m) {
+    return m.modulos || m.modules || [];
 }
 
-function nombreModulo(modulo) {
-    return typeof modulo === "string"
-        ? modulo
-        : (modulo.nombre || modulo.titulo || modulo.title || "Módulo");
+function nombreModulo(m) {
+    return typeof m === "string"
+        ? m
+        : m.nombre || m.titulo || m.title || "Módulo";
 }
 
-function claveModulo(i, j) {
+function clave(i,j) {
     return `${i}-${j}`;
 }
 
 function totalModulos() {
-    return listaMaterias.reduce((total, materia) =>
-        total + modulosMateria(materia).length, 0);
+    return materiasEVA.reduce((total,m) => total + listaModulos(m).length, 0);
 }
 
-function totalCompletados() {
+function modulosCompletados() {
     return Object.values(progreso).filter(Boolean).length;
 }
 
 function porcentajeGeneral() {
-    const total = totalModulos();
-    return total ? Math.round(totalCompletados() / total * 100) : 0;
+    return totalModulos()
+        ? Math.round(modulosCompletados() / totalModulos() * 100)
+        : 0;
 }
 
-function mostrarMensaje(elemento, mensaje, error = false) {
-    if (!elemento) return;
-    elemento.textContent = mensaje;
-    elemento.style.color = error ? "#ff7777" : "#35d6a0";
+function aviso(mensaje) {
+    let caja = document.getElementById("eva-aviso");
+
+    if (!caja) {
+        caja = document.createElement("div");
+        caja.id = "eva-aviso";
+        caja.style.cssText = `
+            position:fixed;
+            bottom:20px;
+            left:50%;
+            transform:translateX(-50%);
+            background:#203b50;
+            color:white;
+            padding:15px 22px;
+            border-radius:12px;
+            z-index:99999;
+            box-shadow:0 5px 25px #0008;
+            max-width:90%;
+            text-align:center;
+        `;
+        document.body.appendChild(caja);
+    }
+
+    caja.textContent = mensaje;
+    caja.style.display = "block";
+
+    clearTimeout(window.evaAvisoTimer);
+
+    window.evaAvisoTimer = setTimeout(() => {
+        caja.style.display = "none";
+    }, 3500);
 }
 
-// =====================================================
-// REGISTRO E INICIO DE SESIÓN
-// =====================================================
-
-function mostrarFormulario(tipo) {
-    const login = document.getElementById("login-form");
-    const registro = document.getElementById("register-form");
-
-    if (login) login.style.display = tipo === "login" ? "block" : "none";
-    if (registro) registro.style.display = tipo === "registro" ? "block" : "none";
-
-    const mensajeLogin = document.getElementById("login-message");
-    const mensajeRegistro = document.getElementById("register-message");
-
-    if (mensajeLogin) mensajeLogin.textContent = "";
-    if (mensajeRegistro) mensajeRegistro.textContent = "";
-}
-
-function mensajeErrorFirebase(error) {
-    const errores = {
-        "auth/email-already-in-use": "Este correo ya tiene una cuenta registrada.",
-        "auth/invalid-email": "El correo electrónico no es válido.",
-        "auth/weak-password": "La contraseña debe tener al menos 6 caracteres.",
-        "auth/user-not-found": "No existe una cuenta con ese correo.",
-        "auth/wrong-password": "La contraseña es incorrecta.",
-        "auth/invalid-credential": "El correo o la contraseña son incorrectos.",
-        "auth/too-many-requests": "Demasiados intentos. Intenta más tarde.",
-        "auth/network-request-failed": "Revisa tu conexión a internet."
-    };
-
-    return errores[error.code] || "Ocurrió un error. Intenta nuevamente.";
-}
-
-document.addEventListener("DOMContentLoaded", () => {
-    const registroForm = document.getElementById("register-form");
-
-    if (registroForm) {
-        registroForm.addEventListener("submit", async event => {
-            event.preventDefault();
-
-            const nombre = document.getElementById("register-name").value.trim();
-            const correo = document.getElementById("register-email").value.trim();
-            const password = document.getElementById("register-password").value;
-            const confirmacion = document.getElementById("register-confirm").value;
-            const mensaje = document.getElementById("register-message");
-
-            if (!nombre || !correo || !password || !confirmacion) {
-                mostrarMensaje(mensaje, "Completa todos los campos.", true);
-                return;
-            }
-
-            if (password.length < 6) {
-                mostrarMensaje(mensaje, "La contraseña debe tener al menos 6 caracteres.", true);
-                return;
-            }
-
-            if (password !== confirmacion) {
-                mostrarMensaje(mensaje, "Las contraseñas no coinciden.", true);
-                return;
-            }
-
-            try {
-                mostrarMensaje(mensaje, "Creando tu cuenta...");
-
-                const resultado = await auth.createUserWithEmailAndPassword(correo, password);
-
-                await resultado.user.updateProfile({
-                    displayName: nombre
-                });
-
-                await db.collection("usuarios").doc(resultado.user.uid).set({
-                    nombre,
-                    correo,
-                    progreso: {},
-                    calificaciones: {},
-                    respuestasPracticas: {},
-                    fechaRegistro: firebase.firestore.FieldValue.serverTimestamp()
-                });
-
-                usuario = nombre;
-                correoUsuario = correo;
-                progreso = {};
-                calificaciones = {};
-                respuestasPracticas = {};
-                datosCargados = true;
-
-                entrarPlataforma();
-
-            } catch (error) {
-                mostrarMensaje(mensaje, mensajeErrorFirebase(error), true);
-            }
-        });
-    }
-
-    const loginForm = document.getElementById("login-form");
-
-    if (loginForm) {
-        loginForm.addEventListener("submit", async event => {
-            event.preventDefault();
-
-            const correo = document.getElementById("login-email").value.trim();
-            const password = document.getElementById("login-password").value;
-            const mensaje = document.getElementById("login-message");
-
-            if (!correo || !password) {
-                mostrarMensaje(mensaje, "Escribe tu correo y contraseña.", true);
-                return;
-            }
-
-            try {
-                mostrarMensaje(mensaje, "Ingresando...");
-                await auth.signInWithEmailAndPassword(correo, password);
-            } catch (error) {
-                mostrarMensaje(mensaje, mensajeErrorFirebase(error), true);
-            }
-        });
-    }
-});
-
-// RECUPERAR CONTRASEÑA
-async function recuperarPassword() {
-    const correo = document.getElementById("login-email").value.trim();
-    const mensaje = document.getElementById("login-message");
-
-    if (!correo) {
-        mostrarMensaje(mensaje, "Escribe tu correo para recuperar la contraseña.", true);
-        return;
-    }
-
-    try {
-        await auth.sendPasswordResetEmail(correo);
-        mostrarMensaje(mensaje, "Te enviamos un correo para restablecer tu contraseña.");
-    } catch (error) {
-        mostrarMensaje(mensaje, mensajeErrorFirebase(error), true);
-    }
-}
-
-// =====================================================
-// CARGAR Y GUARDAR DATOS EN FIRESTORE
-// =====================================================
-
-async function cargarDatosUsuario(estudiante) {
-    try {
-        const referencia = db.collection("usuarios").doc(estudiante.uid);
-        const documento = await referencia.get();
-
-        if (documento.exists) {
-            const datos = documento.data();
-
-            usuario = datos.nombre || estudiante.displayName || "Estudiante";
-            correoUsuario = datos.correo || estudiante.email || "";
-            progreso = datos.progreso || {};
-            calificaciones = datos.calificaciones || {};
-            respuestasPracticas = datos.respuestasPracticas || {};
-        } else {
-            usuario = estudiante.displayName || "Estudiante";
-            correoUsuario = estudiante.email || "";
-            progreso = {};
-            calificaciones = {};
-            respuestasPracticas = {};
-
-            await referencia.set({
-                nombre: usuario,
-                correo: correoUsuario,
-                progreso,
-                calificaciones,
-                respuestasPracticas
-            });
-        }
-
-        datosCargados = true;
-        entrarPlataforma();
-
-    } catch (error) {
-        console.error("Error al cargar datos:", error);
-        alert("No se pudieron cargar tus datos. Revisa tu conexión y las reglas de Firestore.");
-    }
+function guardarLocal() {
+    localStorage.setItem("eva_progreso", JSON.stringify(progreso));
+    localStorage.setItem("eva_calificaciones", JSON.stringify(calificaciones));
+    localStorage.setItem("eva_puntos", String(puntos));
 }
 
 async function guardarDatos() {
+    guardarLocal();
+
     if (!auth.currentUser || !datosCargados) return;
 
     try {
-        await db.collection("usuarios").doc(auth.currentUser.uid).set({
-            nombre: usuario,
-            correo: correoUsuario,
-            progreso,
-            calificaciones,
-            respuestasPracticas,
-            ultimaActualizacion: firebase.firestore.FieldValue.serverTimestamp()
-        }, { merge: true });
-    } catch (error) {
-        console.error("No se pudieron guardar los datos:", error);
-        alert("No se pudo guardar tu progreso. Comprueba tu conexión.");
+        await db.collection("usuarios")
+            .doc(auth.currentUser.uid)
+            .set({
+                nombre:usuario,
+                correo:correo,
+                progreso:progreso,
+                calificaciones:calificaciones,
+                respuestasPracticas:respuestasPracticas,
+                puntos:puntos,
+                ultimaActualizacion:firebase.firestore.FieldValue.serverTimestamp()
+            }, {merge:true});
+    } catch(error) {
+        console.error(error);
+        aviso("No se pudo guardar en la nube. Revisa tu conexión.");
     }
 }
 
-// OBSERVAR SESIÓN
-auth.onAuthStateChanged(estudiante => {
-    if (estudiante) {
-        datosCargados = false;
-        cargarDatosUsuario(estudiante);
-    } else {
-        datosCargados = false;
-        mostrarPantallaLogin();
+// ======================================================
+// 4. DISEÑO VISUAL DE EVA
+// ======================================================
+
+(function instalarDiseno() {
+
+    const estilo = document.createElement("style");
+
+    estilo.textContent = `
+
+    #app {
+        background:
+        radial-gradient(circle at 90% 5%, #30245c, transparent 32%),
+        linear-gradient(145deg,#080d1b,#101b35) !important;
+        color:#f5f6ff;
     }
+
+    #main-content {
+        max-width:1250px;
+        margin:auto;
+        padding:22px 17px 50px;
+    }
+
+    .eva-encabezado {
+        display:flex;
+        justify-content:space-between;
+        align-items:center;
+        margin-bottom:22px;
+        gap:12px;
+    }
+
+    .eva-logo {
+        font-size:25px;
+        font-weight:900;
+        letter-spacing:3px;
+    }
+
+    .eva-logo span {
+        color:#46d8e9;
+    }
+
+    .eva-etiqueta {
+        background:#252f50;
+        padding:9px 14px;
+        border-radius:30px;
+        font-size:12px;
+        border:1px solid #48577d;
+    }
+
+    .eva-portada {
+        background:linear-gradient(120deg,#382a7c,#292d67,#176879);
+        padding:32px;
+        border-radius:25px;
+        display:grid;
+        grid-template-columns:1.5fr .5fr;
+        align-items:center;
+        gap:15px;
+        box-shadow:0 15px 40px #0005;
+    }
+
+    .eva-portada h1 {
+        font-size:clamp(28px,5vw,43px);
+        margin:12px 0;
+    }
+
+    .eva-portada p {
+        color:#e0e6ff;
+        line-height:1.6;
+    }
+
+    .eva-portada-icono {
+        font-size:100px;
+        text-align:center;
+    }
+
+    .eva-boton {
+        background:linear-gradient(100deg,#8b70ff,#42c5e0);
+        border:0;
+        padding:12px 18px;
+        border-radius:12px;
+        color:white;
+        font-weight:bold;
+        cursor:pointer;
+        margin-top:8px;
+    }
+
+    .eva-boton-secundario {
+        background:#283858;
+        border:1px solid #53658b;
+        padding:11px 15px;
+        border-radius:12px;
+        color:white;
+        cursor:pointer;
+    }
+
+    .eva-estadisticas {
+        display:grid;
+        grid-template-columns:repeat(4,1fr);
+        gap:12px;
+        margin:18px 0;
+    }
+
+    .eva-estadistica {
+        background:linear-gradient(145deg,#192642,#111a2e);
+        border:1px solid #2d3e62;
+        border-radius:18px;
+        padding:17px;
+    }
+
+    .eva-estadistica strong {
+        display:block;
+        font-size:29px;
+        margin:8px 0;
+    }
+
+    .eva-suave {
+        color:#aebbd4;
+        font-size:13px;
+    }
+
+    .eva-panel {
+        background:linear-gradient(145deg,#192642,#111a2e);
+        border:1px solid #2d3e62;
+        border-radius:20px;
+        padding:20px;
+        margin:15px 0;
+    }
+
+    .eva-progreso-flex {
+        display:flex;
+        align-items:center;
+        gap:20px;
+    }
+
+    .eva-circulo {
+        width:105px;
+        height:105px;
+        flex-shrink:0;
+        border-radius:50%;
+        display:grid;
+        place-items:center;
+        background:conic-gradient(#42d7e8 var(--avance),#34405d 0);
+        position:relative;
+    }
+
+    .eva-circulo:before {
+        content:"";
+        position:absolute;
+        inset:9px;
+        background:#192642;
+        border-radius:50%;
+    }
+
+    .eva-circulo b {
+        z-index:1;
+        font-size:23px;
+    }
+
+    .eva-titulo {
+        margin:28px 0 14px;
+        font-size:22px;
+    }
+
+    .eva-grid {
+        display:grid;
+        grid-template-columns:repeat(3,minmax(0,1fr));
+        gap:14px;
+    }
+
+    .eva-tarjeta {
+        background:linear-gradient(145deg,#192642,#111a2e);
+        border:1px solid #304267;
+        border-radius:19px;
+        padding:18px;
+        cursor:pointer;
+        transition:.2s;
+    }
+
+    .eva-tarjeta:hover {
+        transform:translateY(-4px);
+        border-color:#927bff;
+    }
+
+    .eva-icono-materia {
+        font-size:34px;
+        margin-bottom:9px;
+    }
+
+    .eva-tarjeta h3 {
+        font-size:16px;
+        margin:6px 0;
+    }
+
+    .eva-barra {
+        height:8px;
+        background:#303e5d;
+        border-radius:20px;
+        overflow:hidden;
+        margin:12px 0 7px;
+    }
+
+    .eva-barra span {
+        height:100%;
+        display:block;
+        background:linear-gradient(90deg,#8b70ff,#42d7e8);
+    }
+
+    .eva-modulo {
+        background:linear-gradient(145deg,#192642,#111a2e);
+        border:1px solid #304267;
+        border-radius:18px;
+        padding:19px;
+    }
+
+    .eva-leccion {
+        background:linear-gradient(145deg,#192642,#111a2e);
+        border:1px solid #304267;
+        border-radius:18px;
+        padding:20px;
+        margin:15px 0;
+    }
+
+    .eva-leccion p {
+        color:#d4def1;
+        line-height:1.7;
+    }
+
+    .eva-opcion {
+        display:flex;
+        gap:10px;
+        padding:12px;
+        border:1px solid #405274;
+        background:#1b2946;
+        border-radius:12px;
+        margin:9px 0;
+        cursor:pointer;
+    }
+
+    .eva-opcion:has(input:checked) {
+        border-color:#927bff;
+        background:#302c61;
+    }
+
+    .eva-area,.eva-select {
+        width:100%;
+        box-sizing:border-box;
+        background:#0e172b;
+        color:white;
+        border:1px solid #465879;
+        padding:13px;
+        border-radius:12px;
+        margin:9px 0;
+    }
+
+    .eva-area {
+        min-height:110px;
+    }
+
+    .eva-palabras {
+        display:grid;
+        grid-template-columns:repeat(10,minmax(22px,1fr));
+        gap:4px;
+        max-width:420px;
+        margin:15px auto;
+    }
+
+    .eva-letra {
+        aspect-ratio:1;
+        border:1px solid #405274;
+        border-radius:7px;
+        background:#1b2946;
+        color:white;
+        font-weight:bold;
+        cursor:pointer;
+    }
+
+    .eva-letra.seleccionada {
+        background:#7963e9;
+    }
+
+    .eva-lista-palabras {
+        display:flex;
+        flex-wrap:wrap;
+        gap:8px;
+        justify-content:center;
+    }
+
+    .eva-palabra {
+        background:#293957;
+        padding:7px 11px;
+        border-radius:20px;
+        font-size:12px;
+    }
+
+    .eva-palabra.encontrada {
+        background:#15594e;
+        text-decoration:line-through;
+    }
+
+    .eva-video {
+        display:inline-block;
+        background:#d93649;
+        color:white;
+        text-decoration:none;
+        padding:13px 17px;
+        border-radius:12px;
+        font-weight:bold;
+    }
+
+    .eva-resultado {
+        padding:15px;
+        background:#173b3b;
+        border-radius:12px;
+        margin-top:13px;
+    }
+
+    .eva-volver {
+        background:#283858;
+        color:white;
+        border:1px solid #52658b;
+        padding:10px 15px;
+        border-radius:11px;
+        margin-bottom:15px;
+        cursor:pointer;
+    }
+
+    .eva-certificado {
+        background:white;
+        color:#27213d;
+        border:10px double #7863db;
+        padding:35px;
+        text-align:center;
+        border-radius:10px;
+        max-width:750px;
+        margin:20px auto;
+    }
+
+    .eva-certificado h1 {
+        color:#6558d9;
+    }
+
+    @media(max-width:760px) {
+        .eva-portada {
+            grid-template-columns:1fr;
+            padding:22px;
+        }
+
+        .eva-portada-icono {
+            display:none;
+        }
+
+        .eva-estadisticas {
+            grid-template-columns:repeat(2,1fr);
+        }
+
+        .eva-grid {
+            grid-template-columns:repeat(2,minmax(0,1fr));
+        }
+    }
+
+    @media(max-width:430px) {
+        .eva-grid {
+            grid-template-columns:1fr;
+        }
+
+        .eva-progreso-flex {
+            align-items:flex-start;
+        }
+
+        .eva-circulo {
+            width:82px;
+            height:82px;
+        }
+    }
+
+    @media print {
+        body * {
+            visibility:hidden;
+        }
+
+        .eva-certificado,.eva-certificado * {
+            visibility:visible;
+        }
+
+        .eva-certificado {
+            position:absolute;
+            top:0;
+            left:0;
+            width:100%;
+        }
+    }
+    `;
+
+    document.head.appendChild(estilo);
+
+})();
+
+// ======================================================
+// 5. REGISTRO E INICIO DE SESIÓN
+// ======================================================
+
+document.addEventListener("DOMContentLoaded", () => {
+
+    const registro = document.getElementById("register-form");
+
+    if (registro) {
+        registro.addEventListener("submit", async e => {
+            e.preventDefault();
+
+            const nombre = document.getElementById("register-name").value.trim();
+            const email = document.getElementById("register-email").value.trim();
+            const password = document.getElementById("register-password").value;
+            const confirmacion = document.getElementById("register-confirm").value;
+
+            if (!nombre || !email || !password || !confirmacion) {
+                return mensajeFormulario("register-message","Completa todos los campos.",true);
+            }
+
+            if (password.length < 6) {
+                return mensajeFormulario("register-message","La contraseña debe tener al menos 6 caracteres.",true);
+            }
+
+            if (password !== confirmacion) {
+                return mensajeFormulario("register-message","Las contraseñas no coinciden.",true);
+            }
+
+            try {
+                mensajeFormulario("register-message","Creando cuenta...");
+
+                const cuenta = await auth.createUserWithEmailAndPassword(email,password);
+
+                await cuenta.user.updateProfile({
+                    displayName:nombre
+                });
+
+                await db.collection("usuarios").doc(cuenta.user.uid).set({
+                    nombre:nombre,
+                    correo:email,
+                    progreso:{},
+                    calificaciones:{},
+                    respuestasPracticas:{},
+                    puntos:0
+                });
+
+            } catch(error) {
+                mensajeFormulario("register-message",traducirError(error),true);
+            }
+        });
+    }
+
+    const login = document.getElementById("login-form");
+
+    if (login) {
+        login.addEventListener("submit", async e => {
+            e.preventDefault();
+
+            const email = document.getElementById("login-email").value.trim();
+            const password = document.getElementById("login-password").value;
+
+            try {
+                mensajeFormulario("login-message","Ingresando...");
+                await auth.signInWithEmailAndPassword(email,password);
+            } catch(error) {
+                mensajeFormulario("login-message",traducirError(error),true);
+            }
+        });
+    }
+
 });
 
-function mostrarPantallaLogin() {
-    const pantalla = document.getElementById("login-screen");
-    const aplicacion = document.getElementById("app");
+function mensajeFormulario(id,texto,error=false) {
+    const elemento = document.getElementById(id);
 
-    if (pantalla) pantalla.classList.remove("hidden");
-    if (aplicacion) aplicacion.classList.add("hidden");
+    if (elemento) {
+        elemento.textContent = texto;
+        elemento.style.color = error ? "#ff879b" : "#63e7bd";
+    }
 }
 
-// =====================================================
-// ENTRAR A EVA
-// =====================================================
+function traducirError(error) {
+    const errores = {
+        "auth/email-already-in-use":"Este correo ya está registrado.",
+        "auth/invalid-email":"El correo no es válido.",
+        "auth/weak-password":"La contraseña debe tener al menos 6 caracteres.",
+        "auth/user-not-found":"No existe una cuenta con ese correo.",
+        "auth/wrong-password":"La contraseña es incorrecta.",
+        "auth/invalid-credential":"Correo o contraseña incorrectos.",
+        "auth/too-many-requests":"Demasiados intentos. Inténtalo más tarde.",
+        "auth/network-request-failed":"Revisa tu conexión a internet."
+    };
 
-function entrarPlataforma() {
-    const pantalla = document.getElementById("login-screen");
-    const aplicacion = document.getElementById("app");
-    const nombre = document.getElementById("user-name");
-
-    if (pantalla) pantalla.classList.add("hidden");
-    if (aplicacion) aplicacion.classList.remove("hidden");
-    if (nombre) nombre.textContent = usuario;
-
-    mostrarInicio();
+    return errores[error.code] || "Ocurrió un error. Inténtalo nuevamente.";
 }
 
-// =====================================================
-// MENÚ PRINCIPAL
-// =====================================================
+async function recuperarPassword() {
+    const email = document.getElementById("login-email")?.value.trim();
 
-function mostrarInicio() {
-    if (!main) return;
-
-    const porcentaje = porcentajeGeneral();
-    const completados = totalCompletados();
-    const total = totalModulos();
-
-    const tarjetas = listaMaterias.slice(0, 6).map((materia, i) => {
-        const modulos = modulosMateria(materia);
-        const hechos = modulos.filter((_, j) => progreso[claveModulo(i, j)]).length;
-        const porcentajeMateria = modulos.length
-            ? Math.round(hechos / modulos.length * 100)
-            : 0;
-
-        return `
-            <article class="inicio-materia" onclick="mostrarModulos(${i})">
-                <div class="materia-icono">${escapar(materia.icono || materia.icon || "📚")}</div>
-                <h3>${escapar(nombreMateria(materia))}</h3>
-                <p>${escapar(materia.description || "Explora los módulos de esta materia.")}</p>
-                <div class="barra-progreso">
-                    <div style="width:${porcentajeMateria}%"></div>
-                </div>
-                <small>${hechos} de ${modulos.length} módulos completados</small>
-            </article>
-        `;
-    }).join("");
-
-    main.innerHTML = `
-        <section class="eva-inicio">
-            <div class="eva-hero">
-                <div class="eva-hero-texto">
-                    <span class="eva-etiqueta">TU ESPACIO DE APRENDIZAJE</span>
-                    <h1>¡Hola, ${escapar(usuario)}! 👋</h1>
-                    <p>Aprende, practica y alcanza nuevas metas con EVA.</p>
-                    <button class="eva-boton-principal" onclick="mostrarMaterias()">
-                        Explorar mis materias →
-                    </button>
-                </div>
-                <div class="eva-hero-ilustracion">
-                    <div class="eva-orbita">🚀</div>
-                    <div class="eva-flotante">💻</div>
-                    <div class="eva-flotante">📚</div>
-                    <div class="eva-flotante">🎓</div>
-                </div>
-            </div>
-
-            <div class="eva-estadisticas">
-                <div class="eva-estadistica">
-                    <span>📚</span>
-                    <strong>${listaMaterias.length}</strong>
-                    <small>Materias</small>
-                </div>
-                <div class="eva-estadistica">
-                    <span>📘</span>
-                    <strong>${total}</strong>
-                    <small>Módulos</small>
-                </div>
-                <div class="eva-estadistica">
-                    <span>✅</span>
-                    <strong>${completados}</strong>
-                    <small>Completados</small>
-                </div>
-            </div>
-
-            <section class="eva-progreso-panel">
-                <div class="eva-progreso-circulo" style="--porcentaje:${porcentaje}%">
-                    <strong>${porcentaje}%</strong>
-                </div>
-                <div class="eva-progreso-texto">
-                    <h2>Tu progreso general</h2>
-                    <p>Continúa avanzando. Cada módulo completado te acerca a tus certificados.</p>
-                    <button onclick="mostrarProgreso()">Ver mi progreso</button>
-                </div>
-            </section>
-
-            <section class="eva-seccion">
-                <div class="eva-titulo-seccion">
-                    <h2>Continúa aprendiendo</h2>
-                    <button onclick="mostrarMaterias()">Ver todas las materias →</button>
-                </div>
-                <div class="eva-materias-grid">
-                    ${tarjetas}
-                </div>
-            </section>
-
-            <section class="eva-destacados">
-                <h2>¡Tus próximas metas! 🌟</h2>
-                <p>Completa los cinco módulos de una materia para obtener tu certificado.</p>
-                <button onclick="mostrarDiplomas()">Ver mis certificados</button>
-            </section>
-        </section>
-    `;
-}
-
-// =====================================================
-// MOSTRAR LAS 15 MATERIAS
-// =====================================================
-
-function mostrarMaterias() {
-    if (!main) return;
-
-    main.innerHTML = `
-        <section class="eva-seccion">
-            <h1>📚 Mis materias</h1>
-            <p>Selecciona una materia para descubrir sus cinco módulos.</p>
-            <div class="eva-materias-grid">
-                ${listaMaterias.map((materia, i) => {
-                    const modulos = modulosMateria(materia);
-                    const hechos = modulos.filter((_, j) => progreso[claveModulo(i, j)]).length;
-
-                    return `
-                        <article class="inicio-materia" onclick="mostrarModulos(${i})">
-                            <div class="materia-icono">${escapar(materia.icono || materia.icon || "📚")}</div>
-                            <h3>${escapar(nombreMateria(materia))}</h3>
-                            <p>${escapar(materia.description || "")}</p>
-                            <div class="barra-progreso">
-                                <div style="width:${modulos.length ? hechos / modulos.length * 100 : 0}%"></div>
-                            </div>
-                            <small>${hechos}/${modulos.length} módulos completados</small>
-                            <button class="btn-entrar">Ver módulos →</button>
-                        </article>
-                    `;
-                }).join("")}
-            </div>
-        </section>
-    `;
-}
-
-// =====================================================
-// MOSTRAR LOS CINCO MÓDULOS
-// =====================================================
-
-function mostrarModulos(indiceMateria) {
-    const materia = listaMaterias[indiceMateria];
-    if (!materia || !main) return;
-
-    const modulos = modulosMateria(materia);
-    const hechos = modulos.filter((_, j) => progreso[claveModulo(indiceMateria, j)]).length;
-
-    main.innerHTML = `
-        <section class="eva-seccion">
-            <button onclick="mostrarMaterias()">← Volver a materias</button>
-            <h1>${escapar(materia.icono || materia.icon || "📚")} ${escapar(nombreMateria(materia))}</h1>
-            <p>${escapar(materia.description || "")}</p>
-            <p>Tu avance: ${hechos} de ${modulos.length} módulos completados.</p>
-
-            <div class="eva-materias-grid">
-                ${modulos.map((modulo, j) => {
-                    const terminado = Boolean(progreso[claveModulo(indiceMateria, j)]);
-
-                    return `
-                        <article class="inicio-materia">
-                            <span class="eva-etiqueta">MÓDULO ${j + 1}</span>
-                            <h3>${escapar(nombreModulo(modulo))}</h3>
-                            <p>${terminado ? "✅ Completado" : "🔓 Disponible"}</p>
-                            <button onclick="abrirModulo(${indiceMateria},${j})">
-                                ${terminado ? "Repasar módulo" : "Ingresar al módulo →"}
-                            </button>
-                        </article>
-                    `;
-                }).join("")}
-            </div>
-
-            ${hechos === modulos.length && modulos.length === 5 ? `
-                <div class="eva-destacados">
-                    <h2>🎓 ¡Felicidades!</h2>
-                    <p>Has completado todos los módulos de esta materia.</p>
-                    <button onclick="imprimirCertificado(${indiceMateria})">Obtener certificado</button>
-                </div>
-            ` : ""}
-        </section>
-    `;
-}
-
-// =====================================================
-// ABRIR UN MÓDULO Y SUS ACTIVIDADES
-// =====================================================
-
-function abrirModulo(indiceMateria, indiceModulo) {
-    const materia = listaMaterias[indiceMateria];
-    if (!materia || !main) return;
-
-    const modulos = modulosMateria(materia);
-    const titulo = nombreModulo(modulos[indiceModulo]);
-    const actividad = actividades[indiceMateria] || actividades[0];
-    const clave = claveModulo(indiceMateria, indiceModulo);
-
-    materiaSeleccionada = indiceMateria;
-    moduloSeleccionado = indiceModulo;
-
-    // El contenido y los retos se relacionan con la materia y el título del módulo.
-    const variacion = indiceModulo + 1;
-    const concepto = actividad.concepto;
-    const pregunta = actividad.pregunta;
-
-    main.innerHTML = `
-        <section class="eva-leccion">
-            <button onclick="mostrarModulos(${indiceMateria})">← Volver a módulos</button>
-
-            <span class="eva-etiqueta">MÓDULO ${indiceModulo + 1} DE 5</span>
-            <h1>${escapar(titulo)}</h1>
-            <p class="leccion-intro">
-                Bienvenido a esta unidad de ${escapar(nombreMateria(materia))}.
-                Aprende los conceptos, analiza los ejemplos y demuestra lo que sabes.
-            </p>
-
-            <article class="leccion-contenido">
-                <h2>🎯 Objetivo de aprendizaje</h2>
-                <p>Comprender los fundamentos de <strong>${escapar(titulo)}</strong>,
-                reconocer sus aplicaciones y utilizar lo aprendido para resolver situaciones prácticas.</p>
-            </article>
-
-            <article class="leccion-contenido">
-                <h2>📖 Lección de aprendizaje</h2>
-                <p><strong>${escapar(titulo)}</strong> forma parte de ${escapar(nombreMateria(materia))}.
-                Para dominar este tema es importante identificar sus conceptos principales,
-                comprender cómo funcionan y reconocer dónde se aplican.</p>
-                <p>En esta unidad trabajarás con explicaciones, ejemplos y actividades.
-                Lee cada apartado con atención y piensa cómo puedes aplicar lo aprendido
-                en situaciones de la vida cotidiana.</p>
-                <h3>Concepto clave: ${escapar(concepto)}</h3>
-                <p>${escapar(actividad.definicion)}</p>
-            </article>
-
-            <article class="leccion-contenido">
-                <h2>💡 Ejemplo práctico</h2>
-                <p>Imagina una situación en la que necesitas aplicar
-                <strong>${escapar(titulo)}</strong>. Primero identifica el problema,
-                después selecciona los conocimientos necesarios y finalmente plantea una solución.</p>
-                <p>La práctica te ayudará a comprender mejor el tema y a desarrollar habilidades
-                que podrás utilizar en nuevos proyectos.</p>
-            </article>
-
-            <article class="leccion-contenido">
-                <h2>🎬 Video de apoyo</h2>
-                <p>Consulta una explicación audiovisual relacionada con este tema.</p>
-                <div class="video-contenedor">
-                    <iframe
-                        src="https://www.youtube.com/embed?listType=search&list=${encodeURIComponent(nombreMateria(materia) + " " + titulo + " explicación educativa")}"
-                        title="Video educativo"
-                        allowfullscreen
-                        loading="lazy">
-                    </iframe>
-                </div>
-                <p class="nota-video">Si el reproductor no muestra un video, utiliza el botón para buscar material educativo en YouTube.</p>
-                <a class="btn-entrar"
-                   href="https://www.youtube.com/results?search_query=${encodeURIComponent(nombreMateria(materia) + " " + titulo + " explicación educativa")}"
-                   target="_blank" rel="noopener">
-                   Buscar videos de este tema ↗
-                </a>
-            </article>
-
-            <article class="leccion-contenido actividad-interactiva">
-                <h2>🧠 Actividad 1: Selecciona la respuesta correcta</h2>
-                <p>${escapar(pregunta)}</p>
-                <div class="opciones-actividad">
-                    ${actividad.opciones.map((opcion, i) => `
-                        <label class="opcion-respuesta">
-                            <input type="radio" name="respuesta-mc" value="${i}">
-                            <span>${String.fromCharCode(65 + i)}. ${escapar(opcion)}</span>
-                        </label>
-                    `).join("")}
-                </div>
-            </article>
-
-            <article class="leccion-contenido actividad-interactiva">
-                <h2>✅ Actividad 2: Verdadero o falso</h2>
-                <p>${escapar(actividad.verdadero)}</p>
-                <label class="opcion-respuesta">
-                    <input type="radio" name="respuesta-vf1" value="verdadero">
-                    Verdadero
-                </label>
-                <label class="opcion-respuesta">
-                    <input type="radio" name="respuesta-vf1" value="falso">
-                    Falso
-                </label>
-
-                <hr>
-
-                <p>${escapar(actividad.falso)}</p>
-                <label class="opcion-respuesta">
-                    <input type="radio" name="respuesta-vf2" value="verdadero">
-                    Verdadero
-                </label>
-                <label class="opcion-respuesta">
-                    <input type="radio" name="respuesta-vf2" value="falso">
-                    Falso
-                </label>
-            </article>
-
-            <article class="leccion-contenido actividad-interactiva">
-                <h2>🔗 Actividad 3: Relaciona los conceptos</h2>
-                <p>Selecciona la definición que corresponde a cada concepto.</p>
-
-                <label>Concepto: ${escapar(concepto)}</label>
-                <select id="relacion-1">
-                    <option value="">Selecciona una definición</option>
-                    <option value="incorrecto">Un elemento decorativo sin función</option>
-                    <option value="correcto">${escapar(actividad.definicion)}</option>
-                    <option value="incorrecto">Un dispositivo para imprimir documentos</option>
-                </select>
-
-                <label>Concepto: ${escapar(titulo)}</label>
-                <select id="relacion-2">
-                    <option value="">Selecciona una definición</option>
-                    <option value="incorrecto">Un tema que no tiene aplicación práctica</option>
-                    <option value="correcto">Contenido de aprendizaje que desarrolla conocimientos y habilidades.</option>
-                    <option value="incorrecto">Un archivo que no puede modificarse</option>
-                </select>
-            </article>
-
-            <article class="leccion-contenido actividad-interactiva">
-                <h2>✍️ Actividad 4: Reto práctico</h2>
-                <p>${escapar(actividad.reto)}</p>
-                <textarea id="respuesta-practica"
-                    rows="5"
-                    placeholder="Escribe aquí tu respuesta...">${escapar(respuestasPracticas[clave] || "")}</textarea>
-            </article>
-
-            <div class="evaluacion-final">
-                <h2>🏆 Evaluación del módulo</h2>
-                <p>Responde las actividades y obtén al menos 7/10 puntos para completar el módulo.</p>
-                <button onclick="evaluarModulo(${indiceMateria},${indiceModulo})">
-                    Evaluar y guardar mi avance
-                </button>
-                <div id="resultado-evaluacion"></div>
-            </div>
-        </section>
-    `;
-}
-
-// =====================================================
-// EVALUAR ACTIVIDADES
-// =====================================================
-
-async function evaluarModulo(indiceMateria, indiceModulo) {
-    const actividad = actividades[indiceMateria] || actividades[0];
-    const clave = claveModulo(indiceMateria, indiceModulo);
-
-    const seleccion = document.querySelector('input[name="respuesta-mc"]:checked');
-    const vf1 = document.querySelector('input[name="respuesta-vf1"]:checked');
-    const vf2 = document.querySelector('input[name="respuesta-vf2"]:checked');
-
-    const relacion1 = document.getElementById("relacion-1");
-    const relacion2 = document.getElementById("relacion-2");
-    const practica = document.getElementById("respuesta-practica");
-    const resultado = document.getElementById("resultado-evaluacion");
-
-    if (!seleccion || !vf1 || !vf2 ||
-        !relacion1.value || !relacion2.value ||
-        !practica.value.trim()) {
-        resultado.innerHTML = `
-            <p style="color:#ffb45c">
-                ⚠️ Completa todas las actividades antes de evaluar.
-            </p>`;
+    if (!email) {
+        mensajeFormulario("login-message","Escribe tu correo primero.",true);
         return;
     }
 
-    let puntos = 0;
+    try {
+        await auth.sendPasswordResetEmail(email);
+        mensajeFormulario("login-message","Te enviamos un correo para recuperar tu contraseña.");
+    } catch(error) {
+        mensajeFormulario("login-message",traducirError(error),true);
+    }
+}
 
-    if (Number(seleccion.value) === actividad.correcta) puntos += 3;
-    if (vf1.value === "verdadero") puntos += 2;
-    if (vf2.value === "falso") puntos += 2;
-    if (relacion1.value === "correcto") puntos += 1.5;
-    if (relacion2.value === "correcto") puntos += 1.5;
+// ======================================================
+// 6. CARGAR CUENTA DEL ESTUDIANTE
+// ======================================================
 
-    puntos = Math.round(puntos);
+auth.onAuthStateChanged(async estudiante => {
 
-    calificaciones[clave] = puntos;
-    respuestasPracticas[clave] = practica.value.trim();
+    if (!estudiante) {
+        datosCargados = false;
 
-    if (puntos >= 7) {
-        progreso[clave] = true;
-        resultado.innerHTML = `
-            <h2 style="color:#35d6a0">🎉 ¡Excelente trabajo!</h2>
-            <p>Tu calificación es ${puntos}/10.</p>
-            <p>Has aprobado y tu progreso ha sido guardado.</p>
-            <button onclick="mostrarModulos(${indiceMateria})">
-                Continuar
+        document.getElementById("login-screen")?.classList.remove("hidden");
+        document.getElementById("app")?.classList.add("hidden");
+
+        return;
+    }
+
+    try {
+        const documento = await db.collection("usuarios")
+            .doc(estudiante.uid)
+            .get();
+
+        const datos = documento.exists ? documento.data() : {};
+
+        usuario = datos.nombre || estudiante.displayName || "Estudiante";
+        correo = datos.correo || estudiante.email || "";
+
+        progreso = datos.progreso || {};
+        calificaciones = datos.calificaciones || {};
+        respuestasPracticas = datos.respuestasPracticas || {};
+
+        puntos = Number(datos.puntos) || 0;
+
+        datosCargados = true;
+
+        if (!documento.exists) {
+            await db.collection("usuarios").doc(estudiante.uid).set({
+                nombre:usuario,
+                correo:correo,
+                progreso:{},
+                calificaciones:{},
+                respuestasPracticas:{},
+                puntos:0
+            });
+        }
+
+        document.getElementById("login-screen")?.classList.add("hidden");
+        document.getElementById("app")?.classList.remove("hidden");
+
+        const nombre = document.getElementById("user-name");
+
+        if (nombre) nombre.textContent = usuario;
+
+        mostrarInicio();
+
+    } catch(error) {
+        console.error(error);
+        aviso("No se pudieron cargar tus datos. Revisa tu conexión.");
+    }
+
+});
+
+// ======================================================
+// 7. PANTALLA PRINCIPAL
+// ======================================================
+
+function mostrarInicio() {
+
+    const porcentaje = porcentajeGeneral();
+    const completados = modulosCompletados();
+
+    main.innerHTML = `
+
+    <div class="eva-encabezado">
+        <div class="eva-logo">EVA<span> ●</span></div>
+        <div class="eva-etiqueta">✦ Entorno Virtual de Aprendizaje</div>
+    </div>
+
+    <section class="eva-portada">
+
+        <div>
+            <small>APRENDE · PRACTICA · SUPÉRATE</small>
+
+            <h1>¡Hola, ${escapar(usuario)}! 👋</h1>
+
+            <p>
+                Bienvenido a tu espacio educativo.
+                Descubre nuevos conocimientos, realiza actividades,
+                supera desafíos y alcanza tus metas.
+            </p>
+
+            <button class="eva-boton" onclick="mostrarMaterias()">
+                Explorar mis materias →
             </button>
-        `;
-    } else {
+        </div>
+
+        <div class="eva-portada-icono">🚀📚</div>
+
+    </section>
+
+    <section class="eva-estadisticas">
+
+        <div class="eva-estadistica">
+            <div>📚</div>
+            <strong>${materiasEVA.length}</strong>
+            <span class="eva-suave">Materias disponibles</span>
+        </div>
+
+        <div class="eva-estadistica">
+            <div>📖</div>
+            <strong>${totalModulos()}</strong>
+            <span class="eva-suave">Módulos educativos</span>
+        </div>
+
+        <div class="eva-estadistica">
+            <div>✅</div>
+            <strong>${completados}</strong>
+            <span class="eva-suave">Módulos completados</span>
+        </div>
+
+        <div class="eva-estadistica">
+            <div>⭐</div>
+            <strong>${puntos}</strong>
+            <span class="eva-suave">Puntos ganados</span>
+        </div>
+
+    </section>
+
+    <section class="eva-panel">
+
+        <div class="eva-progreso-flex">
+
+            <div class="eva-circulo" style="--avance:${porcentaje}%">
+                <b>${porcentaje}%</b>
+            </div>
+
+            <div>
+                <h2>Mi progreso general</h2>
+
+                <p class="eva-suave">
+                    Has completado ${completados} de ${totalModulos()} módulos.
+                    Continúa aprendiendo para desbloquear tus certificados.
+                </p>
+
+                <button class="eva-boton-secundario" onclick="mostrarProgreso()">
+                    Ver mi progreso
+                </button>
+            </div>
+
+        </div>
+
+    </section>
+
+    <h2 class="eva-titulo">📚 Explora tus materias</h2>
+
+    <section class="eva-grid">
+
+        ${materiasEVA.map((m,i) => {
+
+            const mods = listaModulos(m);
+
+            const hechos = mods.filter((_,j) => progreso[clave(i,j)]).length;
+
+            const porcentajeMateria = mods.length
+                ? Math.round(hechos / mods.length * 100)
+                : 0;
+
+            return `
+
+            <article class="eva-tarjeta" onclick="mostrarModulos(${i})">
+
+                <div class="eva-icono-materia">
+                    ${escapar(m.icono || m.icon || "📚")}
+                </div>
+
+                <h3>${escapar(nombreMateria(m))}</h3>
+
+                <p class="eva-suave">
+                    ${escapar(m.description || "Explora y aprende nuevos conocimientos.")}
+                </p>
+
+                <div class="eva-barra">
+                    <span style="width:${porcentajeMateria}%"></span>
+                </div>
+
+                <small class="eva-suave">
+                    ${hechos}/${mods.length} módulos completados
+                </small>
+
+            </article>
+
+            `;
+
+        }).join("")}
+
+    </section>
+
+    <section class="eva-panel">
+        <h2>🏆 Tus próximos logros</h2>
+
+        <p class="eva-suave">
+            Completa los módulos, consigue puntos y desbloquea
+            certificados que demuestren tus aprendizajes.
+        </p>
+
+        <button class="eva-boton" onclick="mostrarDiplomas()">
+            Ver mis certificados
+        </button>
+    </section>
+
+    `;
+
+}
+
+// ======================================================
+// 8. LISTA DE MATERIAS
+// ======================================================
+
+function mostrarMaterias() {
+
+    main.innerHTML = `
+
+    <button class="eva-volver" onclick="mostrarInicio()">← Inicio</button>
+
+    <h1>📚 Mis 15 materias</h1>
+
+    <p class="eva-suave">
+        Selecciona una materia para descubrir sus cinco módulos.
+    </p>
+
+    <section class="eva-grid">
+
+        ${materiasEVA.map((m,i) => {
+
+            const mods = listaModulos(m);
+
+            const hechos = mods.filter((_,j) => progreso[clave(i,j)]).length;
+
+            return `
+
+            <article class="eva-tarjeta" onclick="mostrarModulos(${i})">
+
+                <div class="eva-icono-materia">
+                    ${escapar(m.icono || m.icon || "📚")}
+                </div>
+
+                <h3>${escapar(nombreMateria(m))}</h3>
+
+                <p class="eva-suave">${escapar(m.description || "")}</p>
+
+                <div class="eva-barra">
+                    <span style="width:${hechos / mods.length * 100}%"></span>
+                </div>
+
+                <small class="eva-suave">
+                    ${hechos} de ${mods.length} módulos
+                </small>
+
+            </article>
+
+            `;
+
+        }).join("")}
+
+    </section>
+
+    `;
+
+}
+
+// ======================================================
+// 9. MÓDULOS DE CADA MATERIA
+// ======================================================
+
+function mostrarModulos(i) {
+
+    const materia = materiasEVA[i];
+    const modulos = listaModulos(materia);
+
+    const hechos = modulos.filter((_,j) => progreso[clave(i,j)]).length;
+
+    main.innerHTML = `
+
+    <button class="eva-volver" onclick="mostrarMaterias()">← Volver a materias</button>
+
+    <h1>${escapar(materia.icono || materia.icon || "📚")} ${escapar(nombreMateria(materia))}</h1>
+
+    <p class="eva-suave">
+        Avance de la materia: ${hechos} de ${modulos.length} módulos.
+    </p>
+
+    <section class="eva-grid">
+
+        ${modulos.map((modulo,j) => {
+
+            const completado = progreso[clave(i,j)];
+
+            return `
+
+            <article class="eva-modulo">
+
+                <span class="eva-etiqueta">MÓDULO ${j+1}</span>
+
+                <h3>${escapar(nombreModulo(modulo))}</h3>
+
+                <p class="eva-suave">
+                    ${completado ? "✅ Módulo completado" : "🔓 Disponible para aprender"}
+                </p>
+
+                <button class="eva-boton" onclick="abrirModulo(${i},${j})">
+                    ${completado ? "Repasar módulo" : "Comenzar módulo →"}
+                </button>
+
+            </article>
+
+            `;
+
+        }).join("")}
+
+    </section>
+
+    ${hechos === 5 ? `
+        <section class="eva-panel">
+            <h2>🎓 ¡Felicitaciones!</h2>
+            <p>Has completado esta materia.</p>
+            <button class="eva-boton" onclick="imprimirCertificado(${i})">
+                Obtener certificado
+            </button>
+        </section>
+    ` : ""}
+
+    `;
+
+}
+
+// ======================================================
+// 10. CREAR SOPA DE LETRAS
+// ======================================================
+
+function crearSopa(palabras) {
+
+    const tamano = 10;
+
+    const letras = "ABCDEFGHIJKLMNÑOPQRSTUVWXYZ";
+
+    const tablero = Array.from(
+        {length:tamano},
+        () => Array(tamano).fill("")
+    );
+
+    const colocadas = [];
+
+    palabras.slice(0,6).forEach(palabra => {
+
+        let colocada = false;
+
+        for (let intento=0; intento<100 && !colocada; intento++) {
+
+            const horizontal = Math.random() > 0.5;
+
+            const fila = Math.floor(
+                Math.random() * (horizontal ? tamano : tamano-palabra.length+1)
+            );
+
+            const columna = Math.floor(
+                Math.random() * (horizontal ? tamano-palabra.length+1 : tamano)
+            );
+
+            let libre = true;
+
+            for (let k=0; k<palabra.length; k++) {
+
+                const f = fila + (horizontal ? 0 : k);
+                const c = columna + (horizontal ? k : 0);
+
+                if (tablero[f][c] && tablero[f][c] !== palabra[k]) {
+                    libre = false;
+                }
+
+            }
+
+            if (libre) {
+
+                for (let k=0; k<palabra.length; k++) {
+
+                    const f = fila + (horizontal ? 0 : k);
+                    const c = columna + (horizontal ? k : 0);
+
+                    tablero[f][c] = palabra[k];
+
+                }
+
+                colocadas.push(palabra);
+                colocada = true;
+
+            }
+
+        }
+
+    });
+
+    for (let f=0; f<tamano; f++) {
+        for (let c=0; c<tamano; c++) {
+
+            if (!tablero[f][c]) {
+                tablero[f][c] = letras[Math.floor(Math.random()*letras.length)];
+            }
+
+        }
+    }
+
+    return {
+        tablero,
+        palabras:colocadas,
+        encontradas:[]
+    };
+
+}
+
+function dibujarSopa() {
+
+    const contenedor = document.getElementById("eva-sopa");
+
+    if (!contenedor || !sopaActual) return;
+
+    contenedor.innerHTML = `
+
+        <div class="eva-palabras">
+
+            ${sopaActual.tablero.map((fila,f) =>
+                fila.map((letra,c) => `
+
+                    <button
+                        class="eva-letra ${letrasSeleccionadas.some(p=>p.f===f&&p.c===c)?"seleccionada":""}"
+                        onclick="seleccionarLetra(${f},${c})"
+                    >
+                        ${letra}
+                    </button>
+
+                `).join("")
+            ).join("")}
+
+        </div>
+
+        <div class="eva-lista-palabras">
+
+            ${sopaActual.palabras.map(p => `
+
+                <span class="eva-palabra ${sopaActual.encontradas.includes(p)?"encontrada":""}">
+                    ${p}
+                </span>
+
+            `).join("")}
+
+        </div>
+
+        <p class="eva-suave" style="text-align:center">
+            Selecciona la primera y la última letra de una palabra.
+        </p>
+
+    `;
+
+}
+
+function seleccionarLetra(f,c) {
+
+    letrasSeleccionadas.push({f,c});
+
+    if (letrasSeleccionadas.length === 2) {
+
+        const a = letrasSeleccionadas[0];
+        const b = letrasSeleccionadas[1];
+
+        let palabra = "";
+
+        const df = Math.sign(b.f-a.f);
+        const dc = Math.sign(b.c-a.c);
+
+        if (a.f === b.f || a.c === b.c) {
+
+            let fila = a.f;
+            let columna = a.c;
+
+            while (true) {
+
+                palabra += sopaActual.tablero[fila][columna];
+
+                if (fila === b.f && columna === b.c) break;
+
+                fila += df;
+                columna += dc;
+
+            }
+
+        }
+
+        const inversa = palabra.split("").reverse().join("");
+
+        const encontrada = sopaActual.palabras.find(p =>
+            !sopaActual.encontradas.includes(p) &&
+            (p === palabra || p === inversa)
+        );
+
+        if (encontrada) {
+
+            sopaActual.encontradas.push(encontrada);
+            aviso("¡Encontraste "+encontrada+"!");
+
+        } else {
+
+            aviso("Inténtalo nuevamente.");
+
+        }
+
+        letrasSeleccionadas = [];
+
+    }
+
+    dibujarSopa();
+
+    if (sopaActual.encontradas.length === sopaActual.palabras.length) {
+        aviso("¡Excelente! Completaste la sopa de letras.");
+    }
+
+}
+
+// ======================================================
+// 11. ABRIR UN MÓDULO
+// ======================================================
+
+function abrirModulo(i,j) {
+
+    materiaActual = i;
+    moduloActual = j;
+
+    const materia = materiasEVA[i];
+
+    const titulo = nombreModulo(listaModulos(materia)[j]);
+
+    const contenido = contenidoMaterias[i];
+
+    const key = clave(i,j);
+
+    // Adaptar vocabulario y consigna al tema concreto del módulo.
+    const palabrasTema = titulo.toUpperCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g,"")
+        .split(/[^A-Z]+/)
+        .filter(p => p.length >= 3);
+
+    const palabras = [...new Set([...palabrasTema,...contenido.palabras])].slice(0,6);
+
+    sopaActual = crearSopa(palabras);
+    letrasSeleccionadas = [];
+
+    const pregunta = [
+        `¿Qué concepto es fundamental para comprender ${titulo.toLowerCase()}?`,
+        `¿Cuál es la utilidad de ${contenido.concepto} al estudiar ${titulo.toLowerCase()}?`,
+        `¿Qué opción representa una aplicación correcta de ${titulo.toLowerCase()}?`,
+        `¿Qué conocimiento ayuda a resolver una situación relacionada con ${titulo.toLowerCase()}?`,
+        `¿Qué idea debes recordar al desarrollar ${titulo.toLowerCase()}?`
+    ][j];
+
+    const video = encodeURIComponent(
+        contenido.video + " " + titulo
+    );
+
+    main.innerHTML = `
+
+    <button class="eva-volver" onclick="mostrarModulos(${i})">
+        ← Volver a módulos
+    </button>
+
+    <span class="eva-etiqueta">
+        MATERIA ${i+1} · MÓDULO ${j+1}
+    </span>
+
+    <h1>${escapar(titulo)}</h1>
+
+    <p class="eva-suave">${escapar(nombreMateria(materia))}</p>
+
+    <section class="eva-leccion">
+
+        <h2>🎯 Objetivo de aprendizaje</h2>
+
+        <p>
+            Al terminar este módulo podrás comprender los conceptos
+            principales de ${escapar(titulo)}, reconocer ejemplos
+            y aplicar tus conocimientos en situaciones prácticas.
+        </p>
+
+    </section>
+
+    <section class="eva-leccion">
+
+        <h2>📖 Lección educativa</h2>
+
+        <p>
+            <b>${escapar(contenido.concepto)}:</b>
+            ${escapar(contenido.definicion)}
+        </p>
+
+        <p>
+            Este conocimiento se relaciona con el tema
+            <b>${escapar(titulo)}</b>. Es importante comprender sus
+            características, reconocer sus elementos y observar
+            cómo se utiliza en situaciones reales.
+        </p>
+
+        <p>
+            Recuerda que aprender no consiste solamente en memorizar.
+            También debes analizar, comparar, practicar y explicar
+            lo aprendido con tus propias palabras.
+        </p>
+
+    </section>
+
+    <section class="eva-leccion">
+
+        <h2>🎬 Video educativo</h2>
+
+        <p>
+            Mira una explicación relacionada con esta unidad.
+            Se abrirán resultados de videos educativos en YouTube.
+        </p>
+
+        <a
+            class="eva-video"
+            href="https://www.youtube.com/results?search_query=${video}"
+            target="_blank"
+            rel="noopener"
+        >
+            ▶ Ver videos educativos
+        </a>
+
+    </section>
+
+    <section class="eva-leccion">
+
+        <h2>🔎 Actividad 1: Sopa de letras</h2>
+
+        <p>Encuentra las palabras relacionadas con la materia.</p>
+
+        <div id="eva-sopa"></div>
+
+    </section>
+
+    <section class="eva-leccion">
+
+        <h2>🧠 Actividad 2: Selección múltiple</h2>
+
+        <p>${escapar(pregunta)}</p>
+
+        ${contenido.opciones.map((opcion,k) => `
+
+            <label class="eva-opcion">
+
+                <input type="radio" name="eva-pregunta" value="${k}">
+
+                ${String.fromCharCode(65+k)}. ${escapar(opcion)}
+
+            </label>
+
+        `).join("")}
+
+    </section>
+
+    <section class="eva-leccion">
+
+        <h2>✅ Actividad 3: Verdadero o falso</h2>
+
+        <p>
+            El concepto de ${escapar(contenido.concepto)}
+            puede aplicarse en situaciones relacionadas con
+            ${escapar(nombreMateria(materia))}.
+        </p>
+
+        <label class="eva-opcion">
+            <input type="radio" name="eva-verdadero" value="v">
+            Verdadero
+        </label>
+
+        <label class="eva-opcion">
+            <input type="radio" name="eva-verdadero" value="f">
+            Falso
+        </label>
+
+    </section>
+
+    <section class="eva-leccion">
+
+        <h2>🔗 Actividad 4: Relaciona los conceptos</h2>
+
+        <p>Selecciona la definición correcta.</p>
+
+        <select id="eva-relacion" class="eva-select">
+
+            <option value="">Selecciona una respuesta</option>
+
+            <option value="1">
+                ${escapar(contenido.definicion)}
+            </option>
+
+            <option value="0">
+                Un objeto decorativo sin relación con el tema.
+            </option>
+
+            <option value="0">
+                Una actividad que no utiliza información.
+            </option>
+
+        </select>
+
+    </section>
+
+    <section class="eva-leccion">
+
+        <h2>✍️ Actividad 5: Reto práctico</h2>
+
+        <p>${escapar(contenido.reto)}</p>
+
+        <textarea
+            id="eva-reto"
+            class="eva-area"
+            placeholder="Escribe tu respuesta aquí..."
+        >${escapar(respuestasPracticas[key] || "")}</textarea>
+
+    </section>
+
+    <section class="eva-leccion">
+
+        <h2>🏅 Evaluación del módulo</h2>
+
+        <p>
+            Responde las actividades evaluables.
+            Necesitas al menos 7 puntos sobre 10 para aprobar.
+        </p>
+
+        <button class="eva-boton" onclick="evaluarModulo(${i},${j})">
+            Comprobar mis respuestas
+        </button>
+
+        <div id="eva-resultado"></div>
+
+    </section>
+
+    `;
+
+    dibujarSopa();
+
+}
+
+// ======================================================
+// 12. EVALUAR ACTIVIDADES
+// ======================================================
+
+async function evaluarModulo(i,j) {
+
+    const contenido = contenidoMaterias[i];
+
+    const respuesta = document.querySelector(
+        'input[name="eva-pregunta"]:checked'
+    );
+
+    const verdadero = document.querySelector(
+        'input[name="eva-verdadero"]:checked'
+    );
+
+    const relacion = document.getElementById("eva-relacion");
+    const reto = document.getElementById("eva-reto");
+
+    const resultado = document.getElementById("eva-resultado");
+
+    if (
+        !respuesta ||
+        !verdadero ||
+        !relacion.value ||
+        !reto.value.trim()
+    ) {
         resultado.innerHTML = `
-            <h2 style="color:#ffb45c">Sigue practicando</h2>
-            <p>Tu calificación es ${puntos}/10.</p>
-            <p>Necesitas obtener al menos 7 puntos. Revisa la lección e inténtalo nuevamente.</p>
+            <div class="eva-resultado">
+                ⚠️ Completa todas las actividades antes de evaluar.
+            </div>
         `;
+        return;
+    }
+
+    let nota = 0;
+
+    if (Number(respuesta.value) === contenido.correcta) {
+        nota += 4;
+    }
+
+    if (verdadero.value === "v") {
+        nota += 2;
+    }
+
+    if (relacion.value === "1") {
+        nota += 2;
+    }
+
+    if (reto.value.trim().length >= 20) {
+        nota += 2;
+    }
+
+    const key = clave(i,j);
+
+    calificaciones[key] = nota;
+
+    respuestasPracticas[key] = reto.value.trim();
+
+    const primeraVez = !progreso[key];
+
+    if (nota >= 7) {
+
+        progreso[key] = true;
+
+        if (primeraVez) {
+            puntos += 10;
+        }
+
     }
 
     await guardarDatos();
+
+    if (nota >= 7) {
+
+        resultado.innerHTML = `
+
+            <div class="eva-resultado">
+
+                <h2>🎉 ¡Felicitaciones!</h2>
+
+                <h3>Tu calificación es ${nota}/10</h3>
+
+                <p>
+                    Has aprobado este módulo.
+                    ${primeraVez ? "¡Ganaste 10 puntos!" : "Tu avance sigue guardado."}
+                </p>
+
+                <button class="eva-boton" onclick="mostrarModulos(${i})">
+                    Volver a los módulos
+                </button>
+
+            </div>
+
+        `;
+
+    } else {
+
+        resultado.innerHTML = `
+
+            <div class="eva-resultado">
+
+                <h3>💪 Tu calificación es ${nota}/10</h3>
+
+                <p>
+                    Necesitas al menos 7 puntos.
+                    Revisa la lección y vuelve a intentarlo.
+                </p>
+
+            </div>
+
+        `;
+
+    }
+
 }
 
-// =====================================================
-// MOSTRAR PROGRESO
-// =====================================================
+// ======================================================
+// 13. PANTALLA DE PROGRESO
+// ======================================================
 
 function mostrarProgreso() {
-    if (!main) return;
 
     const porcentaje = porcentajeGeneral();
 
     main.innerHTML = `
-        <section class="eva-seccion">
-            <h1>📈 Mi progreso académico</h1>
-            <div class="eva-progreso-panel">
-                <div class="eva-progreso-circulo" style="--porcentaje:${porcentaje}%">
-                    <strong>${porcentaje}%</strong>
-                </div>
-                <div class="eva-progreso-texto">
-                    <h2>Avance general</h2>
-                    <p>${totalCompletados()} de ${totalModulos()} módulos completados.</p>
-                </div>
+
+    <button class="eva-volver" onclick="mostrarInicio()">← Inicio</button>
+
+    <h1>📈 Mi progreso académico</h1>
+
+    <section class="eva-panel">
+
+        <div class="eva-progreso-flex">
+
+            <div class="eva-circulo" style="--avance:${porcentaje}%">
+                <b>${porcentaje}%</b>
             </div>
 
-            <div class="eva-materias-grid">
-                ${listaMaterias.map((materia, i) => {
-                    const modulos = modulosMateria(materia);
-                    const hechos = modulos.filter((_, j) => progreso[claveModulo(i, j)]).length;
-                    const porcentajeMateria = modulos.length
-                        ? Math.round(hechos / modulos.length * 100)
-                        : 0;
+            <div>
+                <h2>¡Sigue avanzando!</h2>
 
-                    return `
-                        <article class="inicio-materia">
-                            <h3>${escapar(nombreMateria(materia))}</h3>
-                            <p>${hechos} de ${modulos.length} módulos completados</p>
-                            <div class="barra-progreso">
-                                <div style="width:${porcentajeMateria}%"></div>
-                            </div>
-                            <strong>${porcentajeMateria}%</strong>
-                        </article>
-                    `;
-                }).join("")}
+                <p class="eva-suave">
+                    ${modulosCompletados()} de ${totalModulos()} módulos completados.
+                </p>
+
+                <p class="eva-suave">
+                    ⭐ ${puntos} puntos acumulados.
+                </p>
             </div>
-        </section>
+
+        </div>
+
+    </section>
+
+    <h2 class="eva-titulo">Avance por materia</h2>
+
+    <section class="eva-grid">
+
+        ${materiasEVA.map((m,i) => {
+
+            const mods = listaModulos(m);
+
+            const hechos = mods.filter((_,j) => progreso[clave(i,j)]).length;
+
+            const porcentajeMateria = Math.round(hechos/mods.length*100);
+
+            return `
+
+            <article class="eva-tarjeta">
+
+                <h3>${escapar(m.icono || m.icon || "📚")} ${escapar(nombreMateria(m))}</h3>
+
+                <div class="eva-barra">
+                    <span style="width:${porcentajeMateria}%"></span>
+                </div>
+
+                <p class="eva-suave">
+                    ${hechos}/${mods.length} módulos · ${porcentajeMateria}%
+                </p>
+
+            </article>
+
+            `;
+
+        }).join("")}
+
+    </section>
+
     `;
+
 }
 
-// =====================================================
-// CERTIFICADOS
-// =====================================================
+// ======================================================
+// 14. CERTIFICADOS
+// ======================================================
 
 function mostrarDiplomas() {
-    if (!main) return;
 
     main.innerHTML = `
-        <section class="eva-seccion">
-            <h1>🎓 Mis certificados</h1>
-            <p>Completa los cinco módulos de una materia para desbloquear su certificado.</p>
 
-            <div class="eva-materias-grid">
-                ${listaMaterias.map((materia, i) => {
-                    const modulos = modulosMateria(materia);
-                    const completados = modulos.filter((_, j) => progreso[claveModulo(i, j)]).length;
-                    const disponible = modulos.length === 5 && completados === 5;
+    <button class="eva-volver" onclick="mostrarInicio()">← Inicio</button>
 
-                    return `
-                        <article class="inicio-materia">
-                            <div class="materia-icono">${disponible ? "🏆" : "🔒"}</div>
-                            <h3>${escapar(nombreMateria(materia))}</h3>
-                            <p>${completados}/5 módulos completados</p>
-                            ${disponible
-                                ? `<button onclick="imprimirCertificado(${i})">Ver certificado</button>`
-                                : `<p>Completa los módulos restantes para desbloquearlo.</p>`
-                            }
-                        </article>
-                    `;
-                }).join("")}
-            </div>
-        </section>
+    <h1>🎓 Mis certificados</h1>
+
+    <p class="eva-suave">
+        Completa los cinco módulos de una materia para desbloquear tu certificado.
+    </p>
+
+    <section class="eva-grid">
+
+        ${materiasEVA.map((m,i) => {
+
+            const mods = listaModulos(m);
+
+            const completados = mods.filter((_,j) => progreso[clave(i,j)]).length;
+
+            const aprobado = mods.length === 5 && completados === 5;
+
+            return `
+
+            <article class="eva-tarjeta">
+
+                <div class="eva-icono-materia">
+                    ${aprobado ? "🏆" : "🔒"}
+                </div>
+
+                <h3>${escapar(nombreMateria(m))}</h3>
+
+                <p class="eva-suave">
+                    ${completados}/5 módulos completados
+                </p>
+
+                ${
+                    aprobado
+                    ? `<button class="eva-boton" onclick="imprimirCertificado(${i})">Ver certificado</button>`
+                    : `<span class="eva-etiqueta">Certificado bloqueado</span>`
+                }
+
+            </article>
+
+            `;
+
+        }).join("")}
+
+    </section>
+
     `;
+
 }
 
-function imprimirCertificado(indiceMateria) {
-    const materia = listaMaterias[indiceMateria];
-    if (!materia) return;
+function imprimirCertificado(i) {
 
-    const modulos = modulosMateria(materia);
-    const completos = modulos.length === 5 &&
-        modulos.every((_, j) => progreso[claveModulo(indiceMateria, j)]);
+    const materia = materiasEVA[i];
 
-    if (!completos) {
-        alert("Debes completar los cinco módulos para obtener el certificado.");
+    const mods = listaModulos(materia);
+
+    if (
+        mods.length !== 5 ||
+        !mods.every((_,j) => progreso[clave(i,j)])
+    ) {
+        aviso("Debes completar los cinco módulos.");
         return;
     }
 
-    const ventana = window.open("", "_blank");
+    main.innerHTML = `
 
-    if (!ventana) {
-        alert("Permite las ventanas emergentes para imprimir tu certificado.");
-        return;
-    }
+    <button class="eva-volver" onclick="mostrarDiplomas()">← Certificados</button>
 
-    ventana.document.write(`
-        <!DOCTYPE html>
-        <html lang="es">
-        <head>
-            <meta charset="UTF-8">
-            <title>Certificado EVA</title>
-            <style>
-                body {
-                    font-family: Georgia, serif;
-                    background: #f4f1ff;
-                    padding: 35px;
-                    text-align: center;
-                }
-                .certificado {
-                    background: white;
-                    border: 12px double #6558d9;
-                    padding: 55px 25px;
-                    max-width: 850px;
-                    margin: auto;
-                }
-                h1 { color: #6558d9; font-size: 38px; }
-                h2 { color: #20233c; }
-                .nombre { font-size: 30px; color: #6558d9; }
-                p { font-size: 18px; line-height: 1.7; }
-                button {
-                    margin-top: 25px;
-                    padding: 12px 25px;
-                    background: #6558d9;
-                    color: white;
-                    border: 0;
-                    border-radius: 8px;
-                    cursor: pointer;
-                }
-                @media print {
-                    button { display: none; }
-                    body { background: white; }
-                }
-            </style>
-        </head>
-        <body>
-            <div class="certificado">
-                <h1>🎓 EVA</h1>
-                <h2>CERTIFICADO DE FINALIZACIÓN</h2>
-                <p>Se certifica que</p>
-                <div class="nombre">${escapar(usuario)}</div>
-                <p>ha completado satisfactoriamente los cinco módulos de la materia:</p>
-                <h2>${escapar(nombreMateria(materia))}</h2>
-                <p>Reconocemos su esfuerzo, dedicación y compromiso con el aprendizaje.</p>
-                <p>Fecha: ${new Date().toLocaleDateString("es-EC")}</p>
-                <p><strong>Entorno Virtual de Aprendizaje - EVA</strong></p>
-                <button onclick="window.print()">Imprimir / Guardar PDF</button>
-            </div>
-        </body>
-        </html>
-    `);
+    <section class="eva-certificado">
 
-    ventana.document.close();
+        <h1>🎓 EVA</h1>
+
+        <h2>CERTIFICADO DE FINALIZACIÓN</h2>
+
+        <p>Se certifica que</p>
+
+        <h1>${escapar(usuario)}</h1>
+
+        <p>Ha completado satisfactoriamente los cinco módulos de:</p>
+
+        <h2>${escapar(nombreMateria(materia))}</h2>
+
+        <p>
+            Reconocemos su esfuerzo, dedicación y compromiso con el aprendizaje.
+        </p>
+
+        <p>Fecha: ${new Date().toLocaleDateString("es-EC")}</p>
+
+        <h3>Entorno Virtual de Aprendizaje</h3>
+
+        <button class="eva-boton" onclick="window.print()">
+            Imprimir o guardar como PDF
+        </button>
+
+    </section>
+
+    `;
+
 }
 
-// =====================================================
-// CERRAR SESIÓN
-// =====================================================
+// ======================================================
+// 15. CERRAR SESIÓN
+// ======================================================
 
 async function cerrarSesion() {
-    const confirmar = confirm("¿Deseas cerrar tu sesión de EVA?");
-    if (!confirmar) return;
 
-    try {
-        await guardarDatos();
-        await auth.signOut();
-    } catch (error) {
-        console.error("Error al cerrar sesión:", error);
-        alert("No se pudo cerrar la sesión. Intenta nuevamente.");
-    }
+    if (!confirm("¿Deseas cerrar tu sesión?")) return;
+
+    await guardarDatos();
+
+    await auth.signOut();
+
 }
 
-// =====================================================
-// FUNCIONES DISPONIBLES PARA LOS BOTONES DEL HTML
-// =====================================================
+// ======================================================
+// 16. CONECTAR FUNCIONES CON LOS BOTONES DEL HTML
+// ======================================================
 
-window.mostrarFormulario = mostrarFormulario;
-window.recuperarPassword = recuperarPassword;
-window.mostrarInicio = mostrarInicio;
-window.mostrarMaterias = mostrarMaterias;
-window.mostrarModulos = mostrarModulos;
-window.abrirModulo = abrirModulo;
-window.evaluarModulo = evaluarModulo;
-window.mostrarProgreso = mostrarProgreso;
-window.mostrarDiplomas = mostrarDiplomas;
-window.imprimirCertificado = imprimirCertificado;
-window.cerrarSesion = cerrarSesion;
+Object.assign(window, {
+
+    mostrarFormulario,
+    recuperarPassword,
+    mostrarInicio,
+    mostrarMaterias,
+    mostrarModulos,
+    abrirModulo,
+    evaluarModulo,
+    mostrarProgreso,
+    mostrarDiplomas,
+    imprimirCertificado,
+    cerrarSesion,
+    seleccionarLetra
+
+});
