@@ -2,67 +2,132 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#080b18">
-    <title>EVA | Entorno Virtual de Aprendizaje</title>
-    <link rel="stylesheet" href="css/styles.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EVA - Entorno Virtual de Aprendizaje</title>
+  <link rel="stylesheet" href="css/styles.css">
 </head>
 
 <body>
 
-    <!-- PANTALLA DE INICIO DE SESION -->
-    <section id="login-screen">
-        <form id="login-form">
-            <h1>🚀 EVA</h1>
-            <p>ENTORNO VIRTUAL DE APRENDIZAJE</p>
+  <!-- PANTALLA DE INGRESO -->
+  <section id="login-screen" class="login-screen">
+    <div class="login-box">
 
-            <h2>Bienvenido al futuro del aprendizaje</h2>
+      <h1>🚀 EVA</h1>
+      <p>ENTORNO VIRTUAL DE APRENDIZAJE</p>
+      <h2>Aprende. Descubre. Transforma tu futuro.</h2>
 
-            <input
-                type="text"
-                id="username"
-                placeholder="Escribe tu nombre"
-                required
-            >
+      <div class="auth-tabs">
+        <button type="button" onclick="mostrarFormulario('login')">
+          Iniciar sesión
+        </button>
 
-            <button type="submit">Ingresar a EVA</button>
-        </form>
-    </section>
+        <button type="button" onclick="mostrarFormulario('registro')">
+          Registrarse
+        </button>
+      </div>
 
-    <!-- APLICACION -->
-    <div id="app" class="hidden">
+      <!-- FORMULARIO DE INGRESO -->
+      <form id="login-form">
+        <h2>Iniciar sesión</h2>
 
-        <!-- CABECERA -->
-        <header class="card">
-            <h1>🚀 EVA</h1>
-            <p>Tu conocimiento, tu futuro.</p>
-            <p>Estudiante: <span id="user-name"></span></p>
-        </header>
+        <input
+          type="email"
+          id="login-email"
+          placeholder="Correo electrónico"
+          required
+        >
 
-        <!-- MENU -->
-        <nav class="card">
-            <button onclick="mostrarInicio()">🏠 Inicio</button>
-            <button onclick="mostrarMaterias()">📚 Materias</button>
-            <button onclick="mostrarProgreso()">📊 Mi progreso</button>
-            <button onclick="mostrarDiplomas()">🏆 Certificados</button>
-        </nav>
+        <input
+          type="password"
+          id="login-password"
+          placeholder="Contraseña"
+          required
+        >
 
-        <!-- CONTENIDO PRINCIPAL -->
-        <main id="main-content">
-        </main>
+        <button type="submit">Ingresar a EVA</button>
 
-        <!-- PIE DE PAGINA -->
-        <footer class="card">
-            <p>© 2026 EVA - Entorno Virtual de Aprendizaje</p>
-            <p>Aprende. Practica. Supera tus límites.</p>
-        </footer>
+        <p id="login-message"></p>
+
+        <button type="button" onclick="recuperarPassword()">
+          ¿Olvidaste tu contraseña?
+        </button>
+      </form>
+
+      <!-- FORMULARIO DE REGISTRO -->
+      <form id="register-form" class="hidden">
+        <h2>Crear una cuenta</h2>
+
+        <input
+          type="text"
+          id="register-name"
+          placeholder="Nombre completo"
+          required
+        >
+
+        <input
+          type="email"
+          id="register-email"
+          placeholder="Correo electrónico"
+          required
+        >
+
+        <input
+          type="password"
+          id="register-password"
+          placeholder="Crear contraseña"
+          minlength="6"
+          required
+        >
+
+        <input
+          type="password"
+          id="register-confirm"
+          placeholder="Confirmar contraseña"
+          minlength="6"
+          required
+        >
+
+        <button type="submit">Crear mi cuenta</button>
+
+        <p id="register-message"></p>
+      </form>
 
     </div>
+  </section>
 
-    <!-- ARCHIVOS JAVASCRIPT -->
-    <script src="js/data.js"></script>
-    <script src="app.js"></script>
+  <!-- PLATAFORMA EVA -->
+  <div id="app" class="hidden">
+
+    <header>
+      <h1>🚀 EVA</h1>
+      <p>Bienvenido/a, <span id="user-name"></span></p>
+
+      <nav>
+        <button onclick="mostrarInicio()">Inicio</button>
+        <button onclick="mostrarMaterias()">Materias</button>
+        <button onclick="mostrarProgreso()">Mi progreso</button>
+        <button onclick="mostrarDiplomas()">Certificados</button>
+        <button onclick="cerrarSesion()">Cerrar sesión</button>
+      </nav>
+    </header>
+
+    <main id="main-content">
+      <h2>Bienvenido a EVA</h2>
+      <p>Tu aprendizaje comienza aquí.</p>
+    </main>
+
+  </div>
+
+  <!-- FIREBASE -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+
+  <!-- DATOS DE LAS MATERIAS Y APLICACIÓN -->
+  <script src="js/data.js"></script>
+  <script src="app.js"></script>
 
 </body>
 </html>
