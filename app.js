@@ -1,24 +1,37 @@
 
 // ==========================================
-// EVA - ENTORNO VIRTUAL DE APRENDIZAJE
-// VERSION COMPLETA: 15 MATERIAS Y 75 MODULOS
+// EVA - CONEXIÓN CON FIREBASE
 // ==========================================
 
-let usuario = localStorage.getItem("eva_usuario") || "";
+const firebaseConfig = {
+    apiKey: "AIzaSyAeAEzuC5iXEA3xo512Z2KIymflHPTZABc",
+    authDomain: "eva-plataforma-educativa-612ce.firebaseapp.com",
+    projectId: "eva-plataforma-educativa-612ce",
+    storageBucket: "eva-plataforma-educativa-612ce.firebasestorage.app",
+    messagingSenderId: "580657115197",
+    appId: "1:580657115197:web:566a81b68ae3504e86fa54"
+};
 
-let progreso = JSON.parse(localStorage.getItem("eva_progreso")) || {};
-let calificaciones = JSON.parse(localStorage.getItem("eva_calificaciones")) || {};
-let respuestasPracticas = JSON.parse(localStorage.getItem("eva_practicas")) || {};
+if (!firebase.apps.length) {
+    firebase.initializeApp(firebaseConfig);
+}
+
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+let usuario = "";
+let progreso = {};
+let calificaciones = {};
+let respuestasPracticas = {};
 
 let materiaActual = null;
 let moduloActual = null;
+let datosCargados = false;
 
-// Obtener las materias desde data.js
 const listaMaterias = (typeof materias !== "undefined")
     ? materias
     : ((typeof subjects !== "undefined") ? subjects : []);
 
-// Contenido introductorio de cada materia
 const introducciones = [
     "Aprende a crear programas, utilizar algoritmos y resolver problemas mediante código.",
     "Aprende a construir páginas web utilizando HTML, CSS y JavaScript.",
@@ -37,7 +50,6 @@ const introducciones = [
     "Aprende a desarrollar ideas de negocio y administrar proyectos emprendedores."
 ];
 
-// Consejos de aprendizaje para cada materia
 const consejos = [
     "Practica escribiendo código y comprobando los resultados.",
     "Construye ejemplos de páginas web y prueba los cambios.",
@@ -56,7 +68,6 @@ const consejos = [
     "Relaciona las ideas de negocio con necesidades reales."
 ];
 
-// Preguntas de evaluación según el tipo de materia
 const preguntasMateria = [
     {
         pregunta: "¿Cuál es una práctica importante al desarrollar un programa?",
@@ -135,23 +146,19 @@ const preguntasMateria = [
     }
 ];
 
-// Obtener título de una materia
 function obtenerNombreMateria(materia) {
     return materia.nombre || materia.name || "Materia";
 }
 
-// Obtener módulos de una materia
 function obtenerModulos(materia) {
     return materia.modulos || materia.modules || [];
 }
 
-// Obtener nombre de un módulo
 function obtenerNombreModulo(modulo) {
     if (typeof modulo === "string") return modulo;
     return modulo.nombre || modulo.name || modulo.title || "Módulo";
 }
 
-// Escapar texto para mostrarlo en HTML
 function escapar(texto) {
     return String(texto).replace(/[&<>"']/g, function(letra) {
         return {
@@ -164,12 +171,255 @@ function escapar(texto) {
     });
 }
 
-// Guardar información
+// ==========================================
+// MOSTRAR LOGIN O REGISTRO
+// ==========================================
+
+function mostrarFormulario(tipo) {
+    const login = document.getElementById("login-form");
+    const registro = document.getElementById("register-form");
+
+    if (login) {
+        login.classList.toggle("hidden", tipo !== "login");
+    }
+
+    if (registro) {
+        registro.classList.toggle("hidden", tipo !== "registro");
+    }
+}
+
+// ==========================================
+// MENSAJES DE FIREBASE
+// ==========================================
+
+function mensajeError(error) {
+    const mensajes = {
+        "auth/email-already-in-use": "Este correo ya tiene una cuenta registrada.",
+        "auth/invalid-email": "El correo electrónico no es válido.",
+        "auth/weak-password": "La contraseña debe tener al menos 6 caracteres.",
+        "auth/user-not-found": "No existe una cuenta con ese correo.",
+        "auth/wrong-password": "La contraseña es incorrecta.",
+        "auth/invalid-credential": "El correo o la contraseña son incorrectos.",
+        "auth/too-many-requests": "Demasiados intentos. Inténtalo más tarde.",
+        "auth/network-request-failed": "Revisa tu conexión a internet."
+    };
+
+    return mensajes[error.code] || "Ocurrió un error. Inténtalo nuevamente.";
+}
+
+// ==========================================
+// GUARDAR DATOS EN FIRESTORE
+// ==========================================
+
 function guardarDatos() {
-    localStorage.setItem("eva_usuario", usuario);
-    localStorage.setItem("eva_progreso", JSON.stringify(progreso));
-    localStorage.setItem("eva_calificaciones", JSON.stringify(calificaciones));
-    localStorage.setItem("eva_practicas", JSON.stringify(respuestasPracticas));
+    const estudiante = auth.currentUser;
+
+    if (!estudiante || !datosCargados) return;
+
+    const datos = {
+        nombre: usuario,
+        email: estudiante.email,
+        progreso: progreso,
+        calificaciones: calificaciones,
+        respuestasPracticas: respuestasPracticas,
+        actualizado: firebase.firestore.FieldValue.serverTimestamp()
+    };
+
+    db.collection("usuarios")
+        .doc(estudiante.uid)
+        .set(datos, { merge: true })
+        .catch(function(error) {
+            console.error("Error guardando datos:", error);
+            alert("No se pudieron guardar tus avances. Revisa la conexión con Firebase.");
+        });
+}
+
+// ==========================================
+// CARGAR DATOS DEL ESTUDIANTE
+// ==========================================
+
+async function cargarDatosUsuario(estudiante) {
+    datosCargados = false;
+
+    try {
+        const referencia = db.collection("usuarios").doc(estudiante.uid);
+        const documento = await referencia.get();
+
+        if (documento.exists) {
+            const datos = documento.data();
+
+            usuario = datos.nombre || estudiante.displayName || estudiante.email;
+            progreso = datos.progreso || {};
+            calificaciones = datos.calificaciones || {};
+            respuestasPracticas = datos.respuestasPracticas || {};
+        } else {
+            usuario = estudiante.displayName || estudiante.email;
+            progreso = {};
+            calificaciones = {};
+            respuestasPracticas = {};
+
+            await referencia.set({
+                nombre: usuario,
+                email: estudiante.email,
+                progreso: {},
+                calificaciones: {},
+                respuestasPracticas: {},
+                creado: firebase.firestore.FieldValue.serverTimestamp()
+            });
+        }
+
+        datosCargados = true;
+        entrarPlataforma();
+
+    } catch (error) {
+        console.error("Error cargando datos:", error);
+        alert("No se pudieron cargar tus datos. Revisa las reglas de Firestore.");
+    }
+}
+
+// ==========================================
+// REGISTRO DE ESTUDIANTES
+// ==========================================
+
+document.addEventListener("DOMContentLoaded", function() {
+
+    const formularioRegistro = document.getElementById("register-form");
+
+    if (formularioRegistro) {
+        formularioRegistro.addEventListener("submit", async function(evento) {
+            evento.preventDefault();
+
+            const nombre = document.getElementById("register-name").value.trim();
+            const correo = document.getElementById("register-email").value.trim();
+            const password = document.getElementById("register-password").value;
+            const confirmar = document.getElementById("register-confirm").value;
+            const mensaje = document.getElementById("register-message");
+
+            if (!nombre || !correo || !password || !confirmar) {
+                mensaje.textContent = "Completa todos los campos.";
+                return;
+            }
+
+            if (password !== confirmar) {
+                mensaje.textContent = "Las contraseñas no coinciden.";
+                return;
+            }
+
+            try {
+                mensaje.textContent = "Creando tu cuenta...";
+
+                const resultado = await auth.createUserWithEmailAndPassword(correo, password);
+
+                await resultado.user.updateProfile({
+                    displayName: nombre
+                });
+
+                usuario = nombre;
+                progreso = {};
+                calificaciones = {};
+                respuestasPracticas = {};
+
+                await db.collection("usuarios").doc(resultado.user.uid).set({
+                    nombre: nombre,
+                    email: correo,
+                    progreso: {},
+                    calificaciones: {},
+                    respuestasPracticas: {},
+                    creado: firebase.firestore.FieldValue.serverTimestamp()
+                });
+
+                datosCargados = true;
+                entrarPlataforma();
+
+            } catch (error) {
+                mensaje.textContent = mensajeError(error);
+            }
+        });
+    }
+
+    // ======================================
+    // INICIO DE SESIÓN
+    // ======================================
+
+    const formularioLogin = document.getElementById("login-form");
+
+    if (formularioLogin) {
+        formularioLogin.addEventListener("submit", async function(evento) {
+            evento.preventDefault();
+
+            const correo = document.getElementById("login-email").value.trim();
+            const password = document.getElementById("login-password").value;
+            const mensaje = document.getElementById("login-message");
+
+            try {
+                mensaje.textContent = "Ingresando a EVA...";
+
+                await auth.signInWithEmailAndPassword(correo, password);
+
+            } catch (error) {
+                mensaje.textContent = mensajeError(error);
+            }
+        });
+    }
+});
+
+// ==========================================
+// RECUPERAR CONTRASEÑA
+// ==========================================
+
+async function recuperarPassword() {
+    const campo = document.getElementById("login-email");
+    const correo = campo ? campo.value.trim() : "";
+
+    if (!correo) {
+        alert("Escribe tu correo electrónico en el campo de ingreso.");
+        return;
+    }
+
+    try {
+        await auth.sendPasswordResetEmail(correo);
+        alert("Te enviamos un correo para restablecer tu contraseña.");
+    } catch (error) {
+        alert(mensajeError(error));
+    }
+}
+
+// ==========================================
+// CONTROL DE SESIÓN
+// ==========================================
+
+auth.onAuthStateChanged(async function(estudiante) {
+    if (estudiante) {
+        await cargarDatosUsuario(estudiante);
+    } else {
+        usuario = "";
+        progreso = {};
+        calificaciones = {};
+        respuestasPracticas = {};
+        datosCargados = false;
+
+        const pantalla = document.getElementById("login-screen");
+        const aplicacion = document.getElementById("app");
+
+        if (aplicacion) aplicacion.classList.add("hidden");
+        if (pantalla) pantalla.classList.remove("hidden");
+    }
+});
+
+// ==========================================
+// MOSTRAR PLATAFORMA
+// ==========================================
+
+function entrarPlataforma() {
+    const pantalla = document.getElementById("login-screen");
+    const aplicacion = document.getElementById("app");
+    const nombre = document.getElementById("user-name");
+
+    if (pantalla) pantalla.classList.add("hidden");
+    if (aplicacion) aplicacion.classList.remove("hidden");
+    if (nombre) nombre.textContent = usuario;
+
+    mostrarInicio();
 }
 
 // ==========================================
@@ -823,18 +1073,9 @@ function imprimirCertificado(indiceMateria) {
 // ==========================================
 // CERRAR SESION
 // ==========================================
-
 function cerrarSesion() {
-    usuario = "";
-    localStorage.removeItem("eva_usuario");
-
-    const pantalla = document.getElementById("login-screen");
-    const aplicacion = document.getElementById("app");
-
-    if (aplicacion) aplicacion.classList.add("hidden");
-    if (pantalla) pantalla.classList.remove("hidden");
+    auth.signOut().catch(function(error) {
+        console.error("Error al cerrar sesión:", error);
+        alert("No se pudo cerrar la sesión.");
+    });
 }
-
-// ==========================================
-// FIN DEL CODIGO EVA
-// ==========================================
