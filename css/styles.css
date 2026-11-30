@@ -1,810 +1,460 @@
-
-/* =========================================
-   EVA - DISEÑO FUTURISTA
+/* ==========================================
+   EVA - DISEÑO VISUAL
    ENTORNO VIRTUAL DE APRENDIZAJE
-========================================= */
+========================================== */
 
 :root {
-    --fondo: #080b18;
-    --panel: #11182b;
-    --panel2: #17223a;
-    --azul: #35c8ff;
-    --violeta: #9870ff;
-    --turquesa: #25e6d2;
-    --texto: #f2f5ff;
-    --texto-suave: #a6b3cc;
-    --borde: rgba(90, 150, 255, 0.2);
+    --fondo: #080d1b;
+    --panel: #131d35;
+    --panel2: #1c2947;
+    --azul: #42d7e8;
+    --violeta: #8b70ff;
+    --texto: #f5f6ff;
+    --suave: #aebbd4;
+    --borde: #304267;
 }
 
 * {
     box-sizing: border-box;
 }
 
+html {
+    scroll-behavior: smooth;
+}
+
 body {
     margin: 0;
     min-height: 100vh;
-    font-family: Arial, sans-serif;
+    font-family: Arial, Helvetica, sans-serif;
+    background: var(--fondo);
     color: var(--texto);
-    background:
-        radial-gradient(ellipse at 15% 10%, #20245b 0%, transparent 40%),
-        radial-gradient(ellipse at 85% 80%, #102e49 0%, transparent 40%),
-        var(--fondo);
-    background-attachment: fixed;
 }
 
 .hidden {
     display: none !important;
 }
 
-/* TITULOS */
-
-h1, h2, h3 {
-    color: var(--texto);
+button,
+input,
+textarea,
+select {
+    font: inherit;
 }
 
-h1 {
-    font-size: clamp(26px, 4vw, 38px);
-    text-shadow: 0 0 18px rgba(53, 200, 255, 0.25);
+button {
+    cursor: pointer;
 }
 
-p {
-    color: var(--texto-suave);
-    line-height: 1.7;
-}
-
-/* LOGIN */
+/* ==========================================
+   PANTALLA DE REGISTRO E INICIO DE SESIÓN
+========================================== */
 
 #login-screen {
     min-height: 100vh;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 20px;
+    padding: 22px;
     background:
-        radial-gradient(circle at 50% 40%, #222c67, transparent 55%);
+        radial-gradient(circle at 15% 15%, #34266e 0, transparent 35%),
+        radial-gradient(circle at 85% 85%, #07536a 0, transparent 35%),
+        linear-gradient(145deg, #080d1b, #121c38);
 }
 
-#login-screen form {
+.login-container {
     width: 100%;
-    max-width: 430px;
+    max-width: 460px;
     padding: 35px;
-    border: 1px solid var(--borde);
-    border-radius: 22px;
-    background: rgba(17, 24, 43, 0.94);
-    box-shadow: 0 0 40px rgba(53, 200, 255, 0.12);
+    border: 1px solid #3a4770;
+    border-radius: 25px;
+    background: rgba(19, 29, 53, .95);
+    box-shadow: 0 25px 70px #0008;
 }
 
-#login-screen h1 {
+.login-container h1 {
     text-align: center;
+    font-size: 35px;
+    letter-spacing: 4px;
+    margin-bottom: 8px;
 }
 
-input, textarea, select {
+.login-container h1 span {
+    color: var(--azul);
+}
+
+.login-container p {
+    text-align: center;
+    color: var(--suave);
+    line-height: 1.6;
+}
+
+.login-logo {
+    text-align: center;
+    font-size: 60px;
+    margin-bottom: 10px;
+}
+
+.login-container label {
+    display: block;
+    margin-top: 15px;
+    margin-bottom: 7px;
+    color: #dce5ff;
+    font-size: 14px;
+}
+
+.login-container input {
     width: 100%;
     padding: 14px;
-    margin: 8px 0;
-    border: 1px solid var(--borde);
-    border-radius: 10px;
-    outline: none;
-    background: #0b1223;
+    border: 1px solid #465879;
+    border-radius: 12px;
+    background: #0b1428;
     color: white;
+    outline: none;
 }
 
-input:focus, textarea:focus {
+.login-container input:focus {
     border-color: var(--azul);
-    box-shadow: 0 0 12px rgba(53, 200, 255, 0.2);
+    box-shadow: 0 0 0 3px #42d7e822;
 }
 
-/* BOTONES */
-
-button {
-    padding: 12px 20px;
-    margin: 5px;
-    border: 1px solid rgba(53, 200, 255, 0.35);
-    border-radius: 10px;
+.login-container button {
+    width: 100%;
+    padding: 14px;
+    margin-top: 17px;
+    border: 0;
+    border-radius: 12px;
     color: white;
     font-weight: bold;
-    background: linear-gradient(120deg, #2859a5, #7047bd);
-    cursor: pointer;
-    transition: 0.25s ease;
+    background: linear-gradient(100deg, var(--violeta), #35bcd9);
 }
 
-button:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 0 18px rgba(53, 200, 255, 0.35);
-    border-color: var(--azul);
+.login-container button:hover {
+    filter: brightness(1.12);
 }
 
-button:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-    transform: none;
+.login-tabs {
+    display: flex;
+    gap: 10px;
+    margin: 20px 0;
 }
 
-/* PANEL PRINCIPAL */
+.login-tabs button {
+    flex: 1;
+    margin: 0;
+    background: #263555;
+    border: 1px solid #435578;
+}
+
+.login-tabs button.active {
+    background: linear-gradient(100deg, var(--violeta), #35bcd9);
+}
+
+#login-message,
+#register-message {
+    text-align: center;
+    font-size: 13px;
+    margin-top: 12px;
+}
+
+/* ==========================================
+   APLICACIÓN PRINCIPAL
+========================================== */
 
 #app {
     min-height: 100vh;
-    padding: 20px;
+    background:
+        radial-gradient(circle at 85% 5%, #29235b 0, transparent 30%),
+        linear-gradient(145deg, #090d1c, #101a32);
 }
+
+/* ==========================================
+   BARRA DE NAVEGACIÓN
+========================================== */
+
+header {
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 15px 5%;
+    background: rgba(10, 16, 34, .96);
+    border-bottom: 1px solid #29395c;
+    backdrop-filter: blur(15px);
+}
+
+header h1,
+header .logo {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 900;
+    letter-spacing: 2px;
+}
+
+header h1 span,
+header .logo span {
+    color: var(--azul);
+}
+
+nav {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+
+nav button,
+nav a {
+    border: 0;
+    border-radius: 10px;
+    padding: 10px 13px;
+    color: #dce5ff;
+    background: transparent;
+    text-decoration: none;
+    font-size: 13px;
+}
+
+nav button:hover,
+nav a:hover {
+    background: #283858;
+    color: white;
+}
+
+#user-name {
+    color: var(--azul);
+    font-weight: bold;
+}
+
+/* ==========================================
+   CONTENIDO
+========================================== */
 
 #main-content {
     width: 100%;
     max-width: 1250px;
-    margin: 25px auto;
-    padding: 25px;
+    margin: auto;
+    padding: 22px 18px 50px;
+}
+
+h1,
+h2,
+h3 {
+    color: var(--texto);
+}
+
+p {
+    line-height: 1.6;
+}
+
+/* ==========================================
+   TARJETAS
+========================================== */
+
+.card,
+.subject-card,
+.module-card {
+    background: linear-gradient(145deg, #192642, #111a2e);
     border: 1px solid var(--borde);
-    border-radius: 20px;
-    background: rgba(13, 20, 38, 0.82);
-    box-shadow: 0 10px 45px rgba(0, 0, 0, 0.25);
+    border-radius: 18px;
+    padding: 19px;
+    box-shadow: 0 10px 25px #0002;
 }
 
-/* TARJETAS */
-
-.card {
-    padding: 22px;
-    margin: 15px 0;
-    border: 1px solid var(--borde);
-    border-radius: 17px;
-    background: linear-gradient(
-        145deg,
-        rgba(26, 39, 67, 0.96),
-        rgba(14, 22, 42, 0.96)
-    );
-    transition: 0.3s ease;
+.subjects-container,
+.modules-container {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
 }
-
-.card:hover {
-    border-color: rgba(53, 200, 255, 0.65);
-    box-shadow: 0 0 22px rgba(53, 200, 255, 0.12);
-    transform: translateY(-3px);
-}
-
-/* MATERIAS Y MODULOS */
 
 .subject-card,
 .module-card {
-    padding: 22px;
-    margin: 12px 0;
-    border: 1px solid var(--borde);
-    border-radius: 16px;
-    background: var(--panel);
-    transition: 0.3s;
-    cursor: pointer;
+    transition: .2s;
 }
 
 .subject-card:hover,
 .module-card:hover {
-    transform: translateY(-5px);
-    border-color: var(--turquesa);
-    box-shadow: 0 0 20px rgba(37, 230, 210, 0.15);
+    transform: translateY(-4px);
+    border-color: var(--violeta);
 }
 
-/* LECCIONES */
+/* ==========================================
+   BOTONES
+========================================== */
+
+button {
+    transition: .2s;
+}
+
+button:active {
+    transform: scale(.98);
+}
+
+.btn,
+.primary-button {
+    background: linear-gradient(100deg, var(--violeta), #42c5e0);
+    color: white;
+    border: 0;
+    border-radius: 12px;
+    padding: 12px 18px;
+    font-weight: bold;
+}
+
+.btn:hover,
+.primary-button:hover {
+    filter: brightness(1.12);
+}
+
+/* ==========================================
+   BARRAS DE PROGRESO
+========================================== */
+
+.progress-bar {
+    width: 100%;
+    height: 9px;
+    background: #303e5d;
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+.progress-bar div {
+    height: 100%;
+    background: linear-gradient(90deg, var(--violeta), var(--azul));
+    border-radius: 20px;
+}
+
+/* ==========================================
+   LECCIONES Y ACTIVIDADES
+========================================== */
 
 .lesson-container {
-    max-width: 1000px;
-    margin: auto;
+    background: linear-gradient(145deg, #192642, #111a2e);
+    border: 1px solid var(--borde);
+    border-radius: 18px;
+    padding: 22px;
+    margin: 17px 0;
 }
 
 .lesson-container h2 {
-    margin-top: 30px;
     color: var(--azul);
 }
 
-.lesson-container li {
-    color: var(--texto-suave);
-    margin: 12px 0;
+.lesson-container p {
+    color: #d4def1;
+    line-height: 1.8;
 }
 
-/* EVALUACIONES */
-
-.eva-pregunta {
-    border-left: 4px solid var(--violeta);
-}
-
-.eva-opcion {
-    display: block;
-    width: 100%;
-    margin: 10px 0;
-    padding: 14px;
-    text-align: left;
-    background: #172641;
-}
-
-.eva-feedback {
-    font-weight: bold;
-}
-
-/* VIDEOS */
-
-video,
-iframe {
-    display: block;
-    width: 100%;
-    max-width: 850px;
-    aspect-ratio: 16 / 9;
-    margin: 20px auto;
-    border: 1px solid var(--borde);
-    border-radius: 15px;
-    background: #050914;
-}
-
-/* PROGRESO */
-
-progress {
-    width: 100%;
-    height: 13px;
-    accent-color: var(--turquesa);
-}
-
-#user-name {
-    color: var(--turquesa);
-    font-weight: bold;
-}
-
-/* EFECTOS */
-
-@keyframes eva-aparecer {
-    from {
-        opacity: 0;
-        transform: translateY(15px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-#main-content {
-    animation: eva-aparecer 0.5s ease;
-}
-
-/* DISEÑO PARA CELULARES */
-
-@media (max-width: 650px) {
-    #app {
-        padding: 10px;
-    }
-
-    #main-content {
-        padding: 14px;
-        margin: 12px auto;
-    }
-
-    #login-screen form {
-        padding: 22px;
-    }
-
-    .card {
-        padding: 16px;
-    }
-
-    button {
-        max-width: 100%;
-    }
-}
-
-/* =====================================
-   EVA - NUEVA PANTALLA PRINCIPAL
-   ===================================== */
-
-.eva-inicio {
-    display: flex;
-    flex-direction: column;
-    gap: 25px;
-    padding: 10px 0 25px;
-    color: #f4f5ff;
-}
-
-/* BANNER PRINCIPAL */
-
-.eva-hero {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 20px;
-    min-height: 300px;
-    padding: 35px;
-    overflow: hidden;
-    border-radius: 25px;
-    background:
-        radial-gradient(circle at 80% 20%, #6845b8 0%, transparent 35%),
-        linear-gradient(120deg, #101b3d, #25205d 60%, #38236d);
-    box-shadow: 0 15px 40px rgba(20, 10, 70, .3);
-}
-
-.eva-hero::before {
-    content: "";
-    position: absolute;
-    width: 250px;
-    height: 250px;
-    border-radius: 50%;
-    background: rgba(104, 91, 255, .15);
-    right: 15%;
-    top: -100px;
-    filter: blur(15px);
-}
-
-.eva-hero-texto {
-    position: relative;
-    z-index: 2;
-    max-width: 570px;
-}
-
-.eva-etiqueta {
-    color: #a9a4ff;
-    font-size: 11px;
-    font-weight: 800;
-    letter-spacing: 2px;
-}
-
-.eva-hero h1 {
-    margin: 15px 0 5px;
-    font-size: clamp(27px, 5vw, 43px);
+.lesson-container input,
+.lesson-container select,
+.lesson-container textarea {
+    background: #0e172b;
     color: white;
-}
-
-.eva-hero h2 {
-    margin: 5px 0 15px;
-    color: #c5b7ff;
-    font-size: clamp(20px, 3vw, 28px);
-}
-
-.eva-hero p {
-    color: #e0e4ff;
-    line-height: 1.7;
-}
-
-.eva-boton-principal {
-    margin-top: 15px;
-    padding: 14px 23px;
-    border: none;
-    border-radius: 13px;
-    background: linear-gradient(100deg, #8870ff, #b15cff);
-    color: white;
-    font-weight: bold;
-    cursor: pointer;
-    transition: .3s;
-}
-
-.eva-boton-principal:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 8px 25px rgba(161, 106, 255, .4);
-}
-
-/* ILUSTRACION EDUCATIVA */
-
-.eva-hero-ilustracion {
-    position: relative;
-    width: 250px;
-    height: 230px;
-    flex-shrink: 0;
-    display: grid;
-    place-items: center;
-}
-
-.eva-libro {
-    z-index: 2;
-    font-size: 100px;
-    filter: drop-shadow(0 10px 20px rgba(0,0,0,.3));
-    animation: eva-flotar 4s ease-in-out infinite;
-}
-
-.eva-orbita {
-    position: absolute;
-    border: 1px solid rgba(196, 181, 253, .45);
-    border-radius: 50%;
-}
-
-.eva-orbita-uno {
-    width: 190px;
-    height: 190px;
-}
-
-.eva-orbita-dos {
-    width: 230px;
-    height: 230px;
-    border-style: dashed;
-}
-
-.eva-flotante {
-    position: absolute;
-    z-index: 3;
-    display: grid;
-    place-items: center;
-    width: 48px;
-    height: 48px;
-    border-radius: 15px;
-    background: rgba(255,255,255,.15);
-    border: 1px solid rgba(255,255,255,.2);
-    backdrop-filter: blur(8px);
-    font-size: 25px;
-    animation: eva-flotar 3s ease-in-out infinite;
-}
-
-.eva-flotante-uno {
-    top: 15px;
-    right: 30px;
-}
-
-.eva-flotante-dos {
-    bottom: 20px;
-    right: 10px;
-    animation-delay: .5s;
-}
-
-.eva-flotante-tres {
-    bottom: 20px;
-    left: 10px;
-    animation-delay: 1s;
-}
-
-.eva-flotante-cuatro {
-    top: 15px;
-    left: 25px;
-    animation-delay: 1.5s;
-}
-
-@keyframes eva-flotar {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-12px); }
-}
-
-/* FRASE MOTIVADORA */
-
-.eva-saludo-frase {
-    display: flex;
-    align-items: center;
-    gap: 15px;
-    padding: 17px 22px;
-    border: 1px solid rgba(151, 130, 255, .2);
-    border-radius: 16px;
-    background: linear-gradient(100deg, rgba(93, 70, 170, .2), rgba(38, 54, 104, .3));
-}
-
-.eva-saludo-frase span {
-    font-size: 27px;
-}
-
-.eva-saludo-frase p {
-    margin: 0;
-    color: #dedaff;
-}
-
-/* SECCIONES */
-
-.eva-seccion {
-    display: flex;
-    flex-direction: column;
-    gap: 18px;
-}
-
-.eva-titulo-seccion {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-}
-
-.eva-titulo-seccion h2 {
-    margin: 5px 0 0;
-    color: #fff;
-    font-size: 23px;
-}
-
-.eva-icono-titulo {
-    font-size: 28px;
-}
-
-.eva-enlace {
-    border: none;
-    background: transparent;
-    color: #b8a5ff;
-    cursor: pointer;
-    font-weight: bold;
-}
-
-/* ESTADISTICAS */
-
-.eva-estadisticas {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 15px;
-}
-
-.eva-estadistica {
-    display: flex;
-    align-items: center;
-    gap: 13px;
-    padding: 20px 15px;
-    border: 1px solid rgba(147, 128, 255, .17);
-    border-radius: 17px;
-    background: linear-gradient(145deg, #1b2546, #171a35);
-    transition: .3s;
-}
-
-.eva-estadistica:hover {
-    transform: translateY(-5px);
-    border-color: #8e79ff;
-}
-
-.eva-estadistica > span {
-    font-size: 30px;
-}
-
-.eva-estadistica strong {
-    display: block;
-    font-size: 25px;
-    color: #c6b8ff;
-}
-
-.eva-estadistica p {
-    margin: 3px 0 0;
-    color: #b8bfdc;
-    font-size: 12px;
-}
-
-/* PANEL DE PROGRESO */
-
-.eva-progreso-panel {
-    display: flex;
-    align-items: center;
-    gap: 35px;
-    padding: 25px;
-    border-radius: 20px;
-    background: linear-gradient(110deg, #1c2850, #282050);
-    border: 1px solid rgba(151, 130, 255, .2);
-}
-
-.eva-progreso-circulo {
-    width: 145px;
-    height: 145px;
-    flex-shrink: 0;
-    display: grid;
-    place-items: center;
-    border-radius: 50%;
-    background: conic-gradient(
-        #a58bff var(--progreso),
-        #34365c 0
-    );
-    position: relative;
-}
-
-.eva-progreso-circulo::before {
-    content: "";
-    position: absolute;
-    width: 115px;
-    height: 115px;
-    border-radius: 50%;
-    background: #1d2142;
-}
-
-.eva-progreso-circulo div {
-    position: relative;
-    text-align: center;
-}
-
-.eva-progreso-circulo strong {
-    display: block;
-    font-size: 27px;
-    color: white;
-}
-
-.eva-progreso-circulo small {
-    color: #c5c6e8;
-}
-
-.eva-progreso-texto h3 {
-    color: white;
-    margin-top: 0;
-}
-
-.eva-progreso-texto p {
-    color: #c9cbea;
-    line-height: 1.6;
-}
-
-.eva-progreso-texto button,
-.eva-materia button,
-.eva-destacado button {
-    padding: 10px 16px;
-    border: 1px solid rgba(180, 163, 255, .4);
+    border: 1px solid #465879;
+    padding: 12px;
     border-radius: 10px;
-    background: rgba(131, 106, 255, .2);
-    color: white;
-    cursor: pointer;
-    transition: .3s;
 }
 
-.eva-progreso-texto button:hover,
-.eva-materia button:hover,
-.eva-destacado button:hover {
-    background: #7658df;
-}
-
-/* TARJETAS DE MATERIAS */
-
-.eva-materias-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 17px;
-}
-
-.inicio-materia {
-    padding: 22px;
-    border-radius: 18px;
-    background: linear-gradient(145deg, #202b4e, #191d39);
-    border: 1px solid rgba(143, 127, 255, .18);
-    transition: .3s;
-}
-
-.inicio-materia:hover {
-    transform: translateY(-6px);
-    border-color: #9b82ff;
-    box-shadow: 0 12px 25px rgba(0,0,0,.2);
-}
-
-.inicio-materia-icono {
-    display: grid;
-    place-items: center;
-    width: 55px;
-    height: 55px;
-    border-radius: 15px;
-    background: linear-gradient(135deg, #6252bc, #a34ed0);
-    font-size: 27px;
-}
-
-.inicio-materia h3 {
-    color: #fff;
-    font-size: 16px;
-    min-height: 40px;
-}
-
-.inicio-materia p {
-    color: #b9c0df;
-    font-size: 13px;
-}
-
-.inicio-materia button {
-    padding: 10px 13px;
+.lesson-container textarea {
     width: 100%;
+    min-height: 110px;
+}
+
+.video-container {
+    width: 100%;
+    margin: 15px 0;
+}
+
+.video-container iframe {
+    width: 100%;
+    min-height: 280px;
+    border-radius: 15px;
     border: 0;
-    border-radius: 10px;
-    background: #6655bd;
-    color: white;
-    cursor: pointer;
 }
 
-/* TARJETAS DESTACADAS */
+/* ==========================================
+   CERTIFICADOS
+========================================== */
 
-.eva-destacados {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 15px;
-}
-
-.eva-destacado {
-    padding: 22px;
-    border-radius: 18px;
-    border: 1px solid rgba(255,255,255,.1);
-    transition: .3s;
-}
-
-.eva-destacado:hover {
-    transform: translateY(-5px);
-}
-
-.eva-destacado > span {
-    font-size: 35px;
-}
-
-.eva-destacado h3 {
-    color: white;
-}
-
-.eva-destacado p {
-    color: #e0e0f3;
-    font-size: 13px;
-    line-height: 1.6;
-}
-
-.eva-destacado-uno {
-    background: linear-gradient(135deg, #344b89, #463578);
-}
-
-.eva-destacado-dos {
-    background: linear-gradient(135deg, #514083, #753e88);
-}
-
-.eva-destacado-tres {
-    background: linear-gradient(135deg, #235a77, #35447e);
-}
-
-/* PIE DE PAGINA */
-
-.eva-pie-inicio {
-    padding: 25px;
+.certificate {
+    background: white;
+    color: #27213d;
+    border: 9px double #7863db;
+    padding: 35px;
     text-align: center;
-    border-radius: 18px;
-    background: #151a34;
-    border: 1px solid rgba(151, 130, 255, .15);
+    border-radius: 10px;
 }
 
-.eva-pie-inicio h3 {
-    color: #c7b8ff;
+.certificate h1,
+.certificate h2 {
+    color: #6558d9;
 }
 
-.eva-pie-inicio p,
-.eva-pie-inicio span {
-    color: #aeb6d5;
-    font-size: 13px;
-}
+/* ==========================================
+   RESPONSIVE PARA CELULARES
+========================================== */
 
-/* ADAPTACION A CELULARES */
+@media (max-width: 760px) {
 
-@media (max-width: 800px) {
-    .eva-estadisticas {
-        grid-template-columns: repeat(2, 1fr);
-    }
-
-    .eva-materias-grid {
-        grid-template-columns: repeat(2, 1fr);
-    }
-
-    .eva-destacados {
-        grid-template-columns: 1fr;
-    }
-
-    .eva-hero {
-        padding: 25px;
-    }
-
-    .eva-hero-ilustracion {
-        width: 170px;
-        transform: scale(.8);
-    }
-}
-
-@media (max-width: 520px) {
-    .eva-hero {
-        flex-direction: column;
-        align-items: flex-start;
-        padding: 25px 20px;
-    }
-
-    .eva-hero-ilustracion {
-        align-self: center;
-        height: 180px;
-        margin-top: -5px;
-    }
-
-    .eva-estadistica {
-        padding: 14px 10px;
-        gap: 8px;
-    }
-
-    .eva-estadistica > span {
-        font-size: 23px;
-    }
-
-    .eva-estadistica strong {
-        font-size: 21px;
-    }
-
-    .eva-estadistica p {
-        font-size: 11px;
-    }
-
-    .eva-materias-grid {
-        grid-template-columns: 1fr;
-    }
-
-    .eva-progreso-panel {
-        flex-direction: column;
+    header {
+        justify-content: center;
         text-align: center;
     }
 
-    .eva-titulo-seccion h2 {
-        font-size: 20px;
+    nav {
+        width: 100%;
     }
+
+    nav button {
+        font-size: 12px;
+        padding: 9px;
+    }
+
+    .subjects-container,
+    .modules-container {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    #main-content {
+        padding: 15px 12px 35px;
+    }
+
+    .login-container {
+        padding: 25px 20px;
+    }
+
+}
+
+@media (max-width: 430px) {
+
+    .subjects-container,
+    .modules-container {
+        grid-template-columns: 1fr;
+    }
+
+    .login-container h1 {
+        font-size: 29px;
+    }
+
+}
+
+/* ==========================================
+   IMPRESIÓN
+========================================== */
+
+@media print {
+
+    body {
+        background: white;
+    }
+
+    nav,
+    header,
+    button {
+        display: none !important;
+    }
+
+}
