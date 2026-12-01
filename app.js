@@ -823,7 +823,20 @@ function traducirError(error) {
     return errores[error.code] || "Ocurrió un error. Inténtalo nuevamente.";
 }
 
-async function recuperarPassword() {
+function mostrarFormulario(tipo) {
+    const login = document.getElementById("login-form");
+    const registro = document.getElementById("register-form");
+
+    if (tipo === "registro") {
+        login.classList.add("hidden");
+        registro.classList.remove("hidden");
+    } else {
+        registro.classList.add("hidden");
+        login.classList.remove("hidden");
+    }
+}
+
+async function recuperarPassword() {async function recuperarPassword() {
     const email = document.getElementById("login-email")?.value.trim();
 
     if (!email) {
