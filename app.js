@@ -856,6 +856,7 @@ async function recuperarPassword() {async function recuperarPassword() {
 // 6. CARGAR CUENTA DEL ESTUDIANTE
 // ======================================================
 
+
 auth.onAuthStateChanged(async estudiante => {
 
     if (!estudiante) {
@@ -878,33 +879,33 @@ auth.onAuthStateChanged(async estudiante => {
         correo = datos.correo || estudiante.email || "";
 
         progreso = datos.progreso || {};
-calificaciones = datos.calificaciones || {};
-respuestasPracticas = datos.respuestasPracticas || {};
-examenesFinales = datos.examenesFinales || {};
+        calificaciones = datos.calificaciones || {};
+        respuestasPracticas = datos.respuestasPracticas || {};
+        examenesFinales = datos.examenesFinales || {};
         puntos = Number(datos.puntos) || 0;
 
         datosCargados = true;
 
         if (!documento.exists) {
-    await db.collection("usuarios").doc(estudiante.uid).set({
-        nombre:usuario,
-        correo:correo,
-        progreso:{},
-        calificaciones:{},
-        respuestasPracticas:{},
-        examenesFinales:{},
-        puntos:0
-    });
-}
+            await db.collection("usuarios").doc(estudiante.uid).set({
+                nombre: usuario,
+                correo: correo,
+                progreso: {},
+                calificaciones: {},
+                respuestasPracticas: {},
+                examenesFinales: {},
+                puntos: 0
             });
         }
 
         document.getElementById("login-screen")?.classList.add("hidden");
         document.getElementById("app")?.classList.remove("hidden");
 
-        const nombre = document.getElementById("user-name");
+        const nombreElemento = document.getElementById("user-name");
 
-        if (nombre) nombre.textContent = usuario;
+        if (nombreElemento) {
+            nombreElemento.textContent = usuario;
+        }
 
         mostrarInicio();
 
