@@ -724,16 +724,18 @@ puntos:puntos,
 
 })();
 
-// ======================================================
-// 5. REGISTRO E INICIO DE SESIÓN
-// ======================================================
+
+ // ======================================================
+ // 5. REGISTRO E INICIO DE SESIÓN
+ // ======================================================
 
 document.addEventListener("DOMContentLoaded", () => {
 
+    // REGISTRO
     const registro = document.getElementById("register-form");
 
     if (registro) {
-        registro.addEventListener("submit", async e => {
+        registro.addEventListener("submit", async (e) => {
             e.preventDefault();
 
             const nombre = document.getElementById("register-name").value.trim();
@@ -742,63 +744,81 @@ document.addEventListener("DOMContentLoaded", () => {
             const confirmacion = document.getElementById("register-confirm").value;
 
             if (!nombre || !email || !password || !confirmacion) {
-                return mensajeFormulario("register-message","Completa todos los campos.",true);
+                mensajeFormulario("register-message", "Completa todos los campos.", true);
+                return;
             }
 
             if (password.length < 6) {
-                return mensajeFormulario("register-message","La contraseña debe tener al menos 6 caracteres.",true);
+                mensajeFormulario("register-message", "La contraseña debe tener al menos 6 caracteres.", true);
+                return;
             }
 
             if (password !== confirmacion) {
-                return mensajeFormulario("register-message","Las contraseñas no coinciden.",true);
+                mensajeFormulario("register-message", "Las contraseñas no coinciden.", true);
+                return;
             }
 
             try {
-                mensajeFormulario("register-message","Creando cuenta...");
+                mensajeFormulario("register-message", "Creando tu cuenta...");
 
-                const cuenta = await auth.createUserWithEmailAndPassword(email,password);
+                const cuenta = await auth.createUserWithEmailAndPassword(
+                    email,
+                    password
+                );
 
                 await cuenta.user.updateProfile({
-                    displayName:nombre
+                    displayName: nombre
                 });
 
                 await db.collection("usuarios").doc(cuenta.user.uid).set({
-    nombre:nombre,
-    correo:email,
-    progreso:{},
-    calificaciones:{},
-    respuestasPracticas:{},
-    examenesFinales:{},
-    puntos:0
-});
+                    nombre: nombre,
+                    correo: email,
+                    progreso: {},
+                    calificaciones: {},
+                    respuestasPracticas: {},
+                    examenesFinales: {},
+                    puntos: 0,
+                    fechaRegistro: firebase.firestore.FieldValue.serverTimestamp()
+                });
 
-            } catch(error) {
-                mensajeFormulario("register-message",traducirError(error),true);
+                mensajeFormulario("register-message", "¡Cuenta creada correctamente!");
+
+            } catch (error) {
+                mensajeFormulario("register-message", traducirError(error), true);
             }
         });
     }
 
+    // INICIO DE SESIÓN
     const login = document.getElementById("login-form");
 
     if (login) {
-        login.addEventListener("submit", async e => {
+        login.addEventListener("submit", async (e) => {
             e.preventDefault();
 
             const email = document.getElementById("login-email").value.trim();
             const password = document.getElementById("login-password").value;
 
+            if (!email || !password) {
+                mensajeFormulario("login-message", "Escribe tu correo y contraseña.", true);
+                return;
+            }
+
             try {
-                mensajeFormulario("login-message","Ingresando...");
-                await auth.signInWithEmailAndPassword(email,password);
-            } catch(error) {
-                mensajeFormulario("login-message",traducirError(error),true);
+                mensajeFormulario("login-message", "Ingresando a EVA...");
+
+                await auth.signInWithEmailAndPassword(email, password);
+
+            } catch (error) {
+                mensajeFormulario("login-message", traducirError(error), true);
             }
         });
     }
 
 });
 
-function mensajeFormulario(id,texto,error=false) {
+// MENSAJES
+function mensajeFormulario(id, texto, error = false) {
     const elemento = document.getElementById(id);
 
     if (elemento) {
@@ -807,24 +827,28 @@ function mensajeFormulario(id,texto,error=false) {
     }
 }
 
+// TRADUCIR ERRORES
 function traducirError(error) {
     const errores = {
-        "auth/email-already-in-use":"Este correo ya está registrado.",
-        "auth/invalid-email":"El correo no es válido.",
-        "auth/weak-password":"La contraseña debe tener al menos 6 caracteres.",
-        "auth/user-not-found":"No existe una cuenta con ese correo.",
-        "auth/wrong-password":"La contraseña es incorrecta.",
-        "auth/invalid-credential":"Correo o contraseña incorrectos.",
-        "auth/too-many-requests":"Demasiados intentos. Inténtalo más tarde.",
-        "auth/network-request-failed":"Revisa tu conexión a internet."
+        "auth/email-already-in-use": "Este correo ya está registrado.",
+        "auth/invalid-email": "El correo no es válido.",
+        "auth/weak-password": "La contraseña debe tener al menos 6 caracteres.",
+        "auth/user-not-found": "No existe una cuenta con ese correo.",
+        "auth/wrong-password": "La contraseña es incorrecta.",
+        "auth/invalid-credential": "Correo o contraseña incorrectos.",
+        "auth/too-many-requests": "Demasiados intentos. Inténtalo más tarde.",
+        "auth/network-request-failed": "Revisa tu conexión a internet."
     };
 
-    return errores[error.code] || "Ocurrió un error. Inténtalo nuevamente.";
+    return errores[error.code] || "Ocurrió un error: " + error.message;
 }
 
+// CAMBIAR ENTRE FORMULARIOS
 function mostrarFormulario(tipo) {
     const login = document.getElementById("login-form");
     const registro = document.getElementById("register-form");
+
+    if (!login || !registro) return;
 
     if (tipo === "registro") {
         login.classList.add("hidden");
@@ -835,19 +859,20 @@ function mostrarFormulario(tipo) {
     }
 }
 
+// RECUPERAR CONTRASEÑA
 async function recuperarPassword() {
     const email = document.getElementById("login-email")?.value.trim();
 
     if (!email) {
-        mensajeFormulario("login-message","Escribe tu correo primero.",true);
+        mensajeFormulario("login-message", "Escribe tu correo primero.", true);
         return;
     }
 
     try {
         await auth.sendPasswordResetEmail(email);
-        mensajeFormulario("login-message","Te enviamos un correo para recuperar tu contraseña.");
-    } catch(error) {
-        mensajeFormulario("login-message",traducirError(error),true);
+        mensajeFormulario("login-message", "Te enviamos un correo para recuperar tu contraseña.");
+    } catch (error) {
+        mensajeFormulario("login-message", traducirError(error), true);
     }
 }
 
