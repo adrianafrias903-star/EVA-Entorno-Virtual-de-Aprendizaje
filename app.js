@@ -1806,6 +1806,7 @@ function mostrarProgreso() {
 // 14. CERTIFICADOS
 // ======================================================
 
+
 function mostrarDiplomas() {
 
     main.innerHTML = `
@@ -1815,7 +1816,7 @@ function mostrarDiplomas() {
     <h1>🎓 Mis certificados</h1>
 
     <p class="eva-suave">
-        Completa los cinco módulos de una materia para desbloquear tu certificado.
+        Completa los cinco módulos y aprueba el examen final para obtener tu certificado.
     </p>
 
     <section class="eva-grid">
@@ -1826,14 +1827,18 @@ function mostrarDiplomas() {
 
             const completados = mods.filter((_,j) => progreso[clave(i,j)]).length;
 
-            const aprobado = mods.length === 5 && completados === 5;
+            const modulosCompletos = mods.length === 5 && completados === 5;
+
+            const examenAprobado = examenesFinales[i]?.aprobado === true;
+
+            const certificadoDisponible = modulosCompletos && examenAprobado;
 
             return `
 
             <article class="eva-tarjeta">
 
                 <div class="eva-icono-materia">
-                    ${aprobado ? "🏆" : "🔒"}
+                    ${certificadoDisponible ? "🏆" : "🔒"}
                 </div>
 
                 <h3>${escapar(nombreMateria(m))}</h3>
@@ -1842,8 +1847,18 @@ function mostrarDiplomas() {
                     ${completados}/5 módulos completados
                 </p>
 
+                <p class="eva-suave">
+                    ${
+                        !modulosCompletos
+                        ? "Debes completar los cinco módulos."
+                        : examenAprobado
+                        ? "✅ Examen final aprobado: " + examenesFinales[i].nota + "/10"
+                        : "📝 Examen final pendiente."
+                    }
+                </p>
+
                 ${
-                    aprobado
+                    certificadoDisponible
                     ? `<button class="eva-boton" onclick="imprimirCertificado(${i})">Ver certificado</button>`
                     : `<span class="eva-etiqueta">Certificado bloqueado</span>`
                 }
