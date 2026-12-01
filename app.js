@@ -316,8 +316,9 @@ async function guardarDatos() {
                 correo:correo,
                 progreso:progreso,
                 calificaciones:calificaciones,
-                respuestasPracticas:respuestasPracticas,
-                puntos:puntos,
+respuestasPracticas:respuestasPracticas,
+examenesFinales:examenesFinales,
+puntos:puntos,
                 ultimaActualizacion:firebase.firestore.FieldValue.serverTimestamp()
             }, {merge:true});
     } catch(error) {
@@ -762,12 +763,14 @@ document.addEventListener("DOMContentLoaded", () => {
                 });
 
                 await db.collection("usuarios").doc(cuenta.user.uid).set({
-                    nombre:nombre,
-                    correo:email,
-                    progreso:{},
-                    calificaciones:{},
-                    respuestasPracticas:{},
-                    puntos:0
+    nombre:nombre,
+    correo:email,
+    progreso:{},
+    calificaciones:{},
+    respuestasPracticas:{},
+    examenesFinales:{},
+    puntos:0
+});
                 });
 
             } catch(error) {
@@ -862,21 +865,24 @@ auth.onAuthStateChanged(async estudiante => {
         correo = datos.correo || estudiante.email || "";
 
         progreso = datos.progreso || {};
-        calificaciones = datos.calificaciones || {};
-        respuestasPracticas = datos.respuestasPracticas || {};
-
+calificaciones = datos.calificaciones || {};
+respuestasPracticas = datos.respuestasPracticas || {};
+examenesFinales = datos.examenesFinales || {};
         puntos = Number(datos.puntos) || 0;
 
         datosCargados = true;
 
         if (!documento.exists) {
-            await db.collection("usuarios").doc(estudiante.uid).set({
-                nombre:usuario,
-                correo:correo,
-                progreso:{},
-                calificaciones:{},
-                respuestasPracticas:{},
-                puntos:0
+    await db.collection("usuarios").doc(estudiante.uid).set({
+        nombre:usuario,
+        correo:correo,
+        progreso:{},
+        calificaciones:{},
+        respuestasPracticas:{},
+        examenesFinales:{},
+        puntos:0
+    });
+}
             });
         }
 
@@ -1156,15 +1162,32 @@ function mostrarModulos(i) {
     </section>
 
     ${hechos === 5 ? `
-        <section class="eva-panel">
-            <h2>🎓 ¡Felicitaciones!</h2>
-            <p>Has completado esta materia.</p>
-            <button class="eva-boton" onclick="imprimirCertificado(${i})">
-                Obtener certificado
-            </button>
-        </section>
-    ` : ""}
+    <section class="eva-panel">
 
+        ${examenesFinales[i]?.aprobado ? `
+
+            <h2>🏆 ¡Examen final aprobado!</h2>
+
+            <p>Ya puedes obtener tu certificado.</p>
+
+            <button class="eva-boton" onclick="imprimirCertificado(${i})">
+                Ver e imprimir certificado
+            </button>
+
+        ` : `
+
+            <h2>🎓 ¡Completaste los cinco módulos!</h2>
+
+            <p>Ahora debes aprobar el examen final de esta materia.</p>
+
+            <button class="eva-boton" onclick="mostrarExamenFinal(${i})">
+                Presentar examen final →
+            </button>
+
+        `}
+
+    </section>
+` : ""}
     `;
 
 }
