@@ -458,3 +458,184 @@ button:active {
     }
 
 }
+
+/* =====================================
+   EVA - DISEÑO FUTURISTA ROSA Y LILA
+   RENOVACIÓN DE LA PLATAFORMA COMPLETA
+===================================== */
+
+:root {
+    --fondo-eva: #fff7fc;
+    --rosa-eva: #e9b6d5;
+    --lila-eva: #cbb5f1;
+    --turquesa-eva: #a9e6df;
+    --morado-eva: #79549e;
+    --texto-eva: #40334e;
+}
+
+/* FONDO GENERAL */
+body,
+#app {
+    background:
+        radial-gradient(ellipse at top left, #fce5f2, transparent 45%),
+        radial-gradient(ellipse at bottom right, #dff8f3, transparent 45%),
+        #faf6ff !important;
+    color: var(--texto-eva) !important;
+}
+
+/* ENCABEZADO */
+header {
+    background: linear-gradient(110deg, #e9c5e6, #d6c5f5, #bdece5) !important;
+    color: #49365e !important;
+    border: none !important;
+    box-shadow: 0 5px 22px rgba(125, 83, 153, .12);
+    border-radius: 0 0 22px 22px;
+}
+
+header h1,
+header h2,
+header p,
+header span {
+    color: #49365e !important;
+}
+
+/* MENÚ DE NAVEGACIÓN */
+nav {
+    background: rgba(255,255,255,.85) !important;
+    border-radius: 18px !important;
+    padding: 10px !important;
+    box-shadow: 0 5px 20px rgba(125,83,153,.10);
+}
+
+nav button {
+    background: transparent !important;
+    color: #765c8d !important;
+    border-radius: 12px !important;
+    font-weight: 700 !important;
+}
+
+nav button:hover,
+nav button:focus {
+    background: linear-gradient(110deg,#f1c9e2,#d9c8f5) !important;
+    color: #49365e !important;
+}
+
+/* CONTENIDO PRINCIPAL */
+#main-content {
+    color: var(--texto-eva) !important;
+    padding: 20px !important;
+}
+
+#main-content h1,
+#main-content h2,
+#main-content h3 {
+    color: #76549b !important;
+}
+
+/* TARJETAS Y PANELES */
+#main-content .eva-card,
+#main-content .eva-stat,
+#main-content .subject-card,
+#main-content .module-card,
+#main-content .card,
+#main-content .stat-card,
+#main-content .subjects-container > div,
+#main-content .modules-container > div {
+    background: rgba(255,255,255,.92) !important;
+    color: var(--texto-eva) !important;
+    border: 1px solid #eadcf4 !important;
+    border-radius: 20px !important;
+    box-shadow: 0 8px 25px rgba(126,91,157,.10) !important;
+    transition: transform .2s ease, box-shadow .2s ease;
+}
+
+#main-content .eva-card:hover,
+#main-content .subject-card:hover,
+#main-content .module-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 13px 28px rgba(126,91,157,.17) !important;
+}
+
+/* BOTONES DE TODA LA PLATAFORMA */
+#app button,
+#main-content button {
+    background: linear-gradient(110deg,#d99bc9,#a98bd8,#8bd5cc) !important;
+    color: #fff !important;
+    border: none !important;
+    border-radius: 13px !important;
+    padding: 11px 17px !important;
+    font-weight: 700 !important;
+    cursor: pointer;
+    box-shadow: 0 5px 14px rgba(143,105,177,.17);
+    transition: .2s ease;
+}
+
+#app button:hover,
+#main-content button:hover {
+    filter: brightness(1.04);
+    transform: translateY(-2px);
+}
+
+/* BARRAS DE PROGRESO */
+#main-content progress,
+#main-content .progress-bar {
+    accent-color: #b58bd5;
+}
+
+#main-content .progress-bar {
+    background: #f1e4f3 !important;
+    border-radius: 20px !important;
+    overflow: hidden;
+}
+
+/* CAMPOS DE ACTIVIDADES */
+#main-content input,
+#main-content textarea,
+#main-content select {
+    background: #fffaff !important;
+    color: #49365e !important;
+    border: 1px solid #dfcbea !important;
+    border-radius: 12px !important;
+    padding: 11px !important;
+}
+
+#main-content input:focus,
+#main-content textarea:focus,
+#main-content select:focus {
+    outline: none;
+    border-color: #b58bd5 !important;
+    box-shadow: 0 0 0 3px rgba(203,181,241,.3);
+}
+
+/* CERTIFICADOS */
+#main-content .certificate,
+#main-content .certificado {
+    background: linear-gradient(135deg,#fff7fc,#f0e8ff,#e5faf5) !important;
+    border: 2px solid #d8bce9 !important;
+    border-radius: 22px !important;
+}
+
+/* DISEÑO PARA CELULARES */
+@media (max-width: 650px) {
+    #main-content {
+        padding: 12px !important;
+    }
+
+    nav {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 6px;
+    }
+
+    nav button {
+        font-size: 12px !important;
+        padding: 9px 11px !important;
+    }
+
+    #main-content .eva-card,
+    #main-content .subject-card,
+    #main-content .module-card {
+        border-radius: 16px !important;
+    }
+}
