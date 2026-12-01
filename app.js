@@ -36,6 +36,7 @@ let correo = "";
 let progreso = {};
 let calificaciones = {};
 let respuestasPracticas = {};
+let examenesFinales = {};
 let puntos = 0;
 let datosCargados = false;
 
