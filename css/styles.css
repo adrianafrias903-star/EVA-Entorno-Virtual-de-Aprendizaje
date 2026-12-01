@@ -639,3 +639,107 @@ nav button:focus {
         border-radius: 16px !important;
     }
 }
+
+/* =====================================
+   EVA - MEJORAR CONTRASTE Y LUMINOSIDAD
+===================================== */
+
+/* TEXTOS GENERALES */
+body,
+#app,
+#main-content,
+#main-content p,
+#main-content span,
+#main-content label,
+#main-content strong {
+    color: #72568f !important;
+}
+
+/* TÍTULOS */
+#main-content h1,
+#main-content h2,
+#main-content h3,
+#main-content h4 {
+    color: #946bb8 !important;
+}
+
+/* NÚMEROS Y ESTADÍSTICAS */
+#main-content .eva-stat,
+#main-content .stat-card,
+#main-content .eva-stat *,
+#main-content .stat-card * {
+    color: #9168b5 !important;
+}
+
+/* TARJETAS CLARAS */
+#main-content .eva-card,
+#main-content .subject-card,
+#main-content .module-card,
+#main-content .card,
+#main-content .stat-card {
+    background: linear-gradient(135deg, #fffaff, #f8efff) !important;
+    border: 1px solid #ead5f5 !important;
+}
+
+/* ÍCONOS */
+#main-content .eva-card i,
+#main-content .subject-card i,
+#main-content .module-card i,
+#main-content .icon {
+    color: #b17bcf !important;
+}
+
+/* EMOJIS E ÍCONOS */
+#main-content .eva-card span,
+#main-content .subject-card span {
+    text-shadow: 0 2px 8px rgba(190, 145, 215, .18);
+}
+
+/* FONDOS DE ESTADÍSTICAS */
+#main-content .eva-stat,
+#main-content .stat-card {
+    background: linear-gradient(135deg, #fff0f8, #f0e8ff) !important;
+}
+
+/* MENÚ */
+nav button {
+    color: #87649f !important;
+}
+
+/* TEXTOS DE BOTONES */
+#app button,
+#main-content button {
+    color: #ffffff !important;
+}
+
+/* BARRAS Y PORCENTAJES */
+#main-content .progress-text,
+#main-content .percentage,
+#main-content .progress-number {
+    color: #946bb8 !important;
+    font-weight: 800 !important;
+}
+
+/* TABLAS Y RESULTADOS */
+#main-content table,
+#main-content td,
+#main-content th {
+    color: #72568f !important;
+    background-color: #fffaff;
+}
+
+/* EVITAR TEXTOS OSCUROS SOBRE FONDOS OSCUROS */
+#main-content .dark,
+#main-content .bg-dark {
+    background: #f5eaff !important;
+    color: #79549e !important;
+}
+
+/* CELULAR */
+@media (max-width: 650px) {
+    #main-content p,
+    #main-content span,
+    #main-content strong {
+        color: #72568f !important;
+    }
+}
