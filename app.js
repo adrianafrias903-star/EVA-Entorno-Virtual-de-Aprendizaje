@@ -1,4 +1,4 @@
-// ======================================================
+f// ======================================================
 // EVA - ENTORNO VIRTUAL DE APRENDIZAJE
 // SISTEMA EDUCATIVO COMPLETO
 // ======================================================
@@ -771,7 +771,6 @@ document.addEventListener("DOMContentLoaded", () => {
     examenesFinales:{},
     puntos:0
 });
-                });
 
             } catch(error) {
                 mensajeFormulario("register-message",traducirError(error),true);
@@ -836,7 +835,7 @@ function mostrarFormulario(tipo) {
     }
 }
 
-async function recuperarPassword() {async function recuperarPassword() {
+async function recuperarPassword() {
     const email = document.getElementById("login-email")?.value.trim();
 
     if (!email) {
