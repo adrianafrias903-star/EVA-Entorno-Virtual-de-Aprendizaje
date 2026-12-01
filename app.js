@@ -1875,11 +1875,14 @@ function mostrarDiplomas() {
 
 }
 
+
 function imprimirCertificado(i) {
 
     const materia = materiasEVA[i];
 
     const mods = listaModulos(materia);
+
+    const examen = examenesFinales[i];
 
     if (
         mods.length !== 5 ||
@@ -1888,6 +1891,15 @@ function imprimirCertificado(i) {
         aviso("Debes completar los cinco módulos.");
         return;
     }
+
+    if (!examen || examen.aprobado !== true) {
+        aviso("Debes aprobar el examen final para obtener tu certificado.");
+        return;
+    }
+
+    const fechaExamen = examen.fecha
+        ? new Date(examen.fecha).toLocaleDateString("es-EC")
+        : new Date().toLocaleDateString("es-EC");
 
     main.innerHTML = `
 
@@ -1903,15 +1915,17 @@ function imprimirCertificado(i) {
 
         <h1>${escapar(usuario)}</h1>
 
-        <p>Ha completado satisfactoriamente los cinco módulos de:</p>
+        <p>Ha completado satisfactoriamente los cinco módulos y aprobado el examen final de:</p>
 
         <h2>${escapar(nombreMateria(materia))}</h2>
+
+        <h2>Calificación del examen: ${examen.nota}/10</h2>
 
         <p>
             Reconocemos su esfuerzo, dedicación y compromiso con el aprendizaje.
         </p>
 
-        <p>Fecha: ${new Date().toLocaleDateString("es-EC")}</p>
+        <p>Fecha de aprobación: ${fechaExamen}</p>
 
         <h3>Entorno Virtual de Aprendizaje</h3>
 
@@ -1943,6 +1957,488 @@ async function cerrarSesion() {
 // 16. CONECTAR FUNCIONES CON LOS BOTONES DEL HTML
 // ======================================================
 
+
+// ======================================================
+// EVA - SISTEMA DE EXAMENES FINALES DE LAS 15 MATERIAS
+// ======================================================
+
+const bancoExamenes = [
+
+    // 1. PROGRAMACION
+    [
+        ["¿Qué es un algoritmo?", ["Una secuencia de pasos para resolver un problema", "Un componente físico", "Una imagen"], 0],
+        ["¿Qué es una variable?", ["Un espacio para almacenar datos", "Un cable", "Un monitor"], 0],
+        ["¿Qué es un programa?", ["Un conjunto de instrucciones", "Una impresora", "Una conexión eléctrica"], 0],
+        ["¿Qué representa un dato?", ["Información que puede procesarse", "Una pantalla", "Un teclado"], 0],
+        ["¿Para qué sirve la lógica?", ["Para resolver problemas ordenadamente", "Para decorar equipos", "Para apagar redes"], 0],
+        ["¿Qué es el código fuente?", ["Instrucciones escritas en un lenguaje de programación", "Una fotografía", "Una carpeta física"], 0],
+        ["¿Qué es una condición?", ["Una decisión dentro de un programa", "Una memoria externa", "Un cable USB"], 0],
+        ["¿Qué es un ciclo?", ["Una repetición de instrucciones", "Un archivo de música", "Una pantalla"], 0],
+        ["¿Qué es depurar?", ["Buscar y corregir errores", "Eliminar el programa", "Apagar el equipo"], 0],
+        ["¿Qué es una entrada de datos?", ["Información que recibe un programa", "El resultado final", "Un error"], 0],
+        ["¿Qué es una salida?", ["Resultado que produce un programa", "Una contraseña", "Un teclado"], 0],
+        ["¿Qué permite una función?", ["Organizar instrucciones reutilizables", "Desconectar internet", "Borrar archivos"], 0],
+        ["¿Qué es un operador matemático?", ["Un símbolo que realiza operaciones", "Una computadora", "Una carpeta"], 0],
+        ["¿Qué debe hacerse antes de programar?", ["Analizar el problema", "Comprar un monitor", "Eliminar los datos"], 0],
+        ["¿Cuál es una buena práctica?", ["Probar y corregir el programa", "No revisar el código", "Copiar sin comprender"], 0]
+    ],
+
+    // 2. DISEÑO Y DESARROLLO WEB
+    [
+        ["¿Qué significa HTML?", ["Lenguaje de marcado de hipertexto", "Sistema operativo", "Base de datos"], 0],
+        ["¿Para qué sirve CSS?", ["Dar estilo a una página web", "Guardar contraseñas", "Crear redes"], 0],
+        ["¿Qué etiqueta crea un párrafo?", ["<p>", "<img>", "<table>"], 0],
+        ["¿Qué etiqueta representa un título principal?", ["<h1>", "<footer>", "<br>"], 0],
+        ["¿Para qué sirve JavaScript?", ["Agregar interactividad", "Cambiar componentes físicos", "Limpiar archivos"], 0],
+        ["¿Qué es un navegador?", ["Programa para visitar páginas web", "Un cable", "Una base de datos"], 0],
+        ["¿Qué es una URL?", ["Dirección de un recurso en internet", "Un procesador", "Una imagen"], 0],
+        ["¿Qué etiqueta permite insertar imágenes?", ["<img>", "<p>", "<title>"], 0],
+        ["¿Qué significa diseño adaptable?", ["Que se ajusta a diferentes pantallas", "Que solo funciona en PC", "Que no tiene colores"], 0],
+        ["¿Qué propiedad CSS cambia el color del texto?", ["color", "margin", "width"], 0],
+        ["¿Qué propiedad modifica el tamaño del texto?", ["font-size", "border", "display"], 0],
+        ["¿Qué es un hipervínculo?", ["Un enlace a otro recurso", "Una contraseña", "Un archivo comprimido"], 0],
+        ["¿Para qué sirve la etiqueta <title>?", ["Definir el título de la página", "Insertar un video", "Crear una tabla"], 0],
+        ["¿Qué es un sitio web?", ["Conjunto de páginas relacionadas", "Un teclado", "Una memoria RAM"], 0],
+        ["¿Qué se debe comprobar antes de publicar?", ["Que funcione y se vea correctamente", "Que no tenga contenido", "Que esté desconectado"], 0]
+    ],
+
+    // 3. BASES DE DATOS
+    [
+        ["¿Qué es una base de datos?", ["Información organizada", "Un monitor", "Un videojuego"], 0],
+        ["¿Qué es una tabla?", ["Estructura que organiza registros", "Un cable", "Un navegador"], 0],
+        ["¿Qué es un registro?", ["Conjunto de datos de una fila", "Una contraseña", "Un programa"], 0],
+        ["¿Qué es un campo?", ["Una característica de los datos", "Un computador", "Una red"], 0],
+        ["¿Qué significa SQL?", ["Lenguaje para gestionar bases de datos", "Sistema de seguridad", "Programa de dibujo"], 0],
+        ["¿Qué hace una consulta?", ["Recupera información", "Apaga el servidor", "Cambia el teclado"], 0],
+        ["¿Qué es una clave primaria?", ["Identificador único de un registro", "Una contraseña compartida", "Un archivo"], 0],
+        ["¿Para qué sirve una copia de seguridad?", ["Recuperar información", "Aumentar el brillo", "Eliminar tablas"], 0],
+        ["¿Qué es un dato?", ["Representación de información", "Un monitor", "Un cable"], 0],
+        ["¿Qué significa insertar datos?", ["Agregar nuevos registros", "Borrar el servidor", "Apagar la computadora"], 0],
+        ["¿Qué significa actualizar datos?", ["Modificar información existente", "Desconectar la red", "Eliminar el programa"], 0],
+        ["¿Qué es un gestor de bases de datos?", ["Software para administrar información", "Una impresora", "Un navegador"], 0],
+        ["¿Qué es una relación?", ["Vínculo entre tablas", "Un archivo de audio", "Una pantalla"], 0],
+        ["¿Por qué proteger una base de datos?", ["Para evitar accesos no autorizados", "Para perder información", "Para dañar registros"], 0],
+        ["¿Qué debemos hacer al detectar datos incorrectos?", ["Revisarlos y corregirlos", "Ignorarlos", "Duplicarlos"], 0]
+    ],
+
+    // 4. SISTEMAS OPERATIVOS
+    [
+        ["¿Qué es un sistema operativo?", ["Software que administra el computador", "Un teclado", "Un cable"], 0],
+        ["¿Cuál es un sistema operativo?", ["Linux", "HTML", "SQL"], 0],
+        ["¿Qué administra el sistema operativo?", ["Memoria y procesos", "Únicamente fotografías", "Solo el teclado"], 0],
+        ["¿Qué es un proceso?", ["Programa en ejecución", "Una pantalla", "Un cable"], 0],
+        ["¿Qué es la memoria RAM?", ["Memoria temporal de trabajo", "Un disco óptico", "Una impresora"], 0],
+        ["¿Qué es un archivo?", ["Unidad de información almacenada", "Un procesador", "Una conexión"], 0],
+        ["¿Qué es una carpeta?", ["Contenedor para organizar archivos", "Un sistema eléctrico", "Un navegador"], 0],
+        ["¿Para qué sirven los permisos?", ["Controlar el acceso a recursos", "Cambiar el tamaño del monitor", "Aumentar el volumen"], 0],
+        ["¿Qué es una interfaz?", ["Medio de interacción con el sistema", "Un disco duro", "Una batería"], 0],
+        ["¿Qué hace el administrador de tareas?", ["Permite revisar procesos", "Diseña páginas web", "Crea contraseñas"], 0],
+        ["¿Qué es un controlador?", ["Software que permite usar un dispositivo", "Una fotografía", "Una carpeta"], 0],
+        ["¿Qué es el arranque?", ["Proceso de inicio del sistema", "Apagar la pantalla", "Eliminar archivos"], 0],
+        ["¿Qué es una actualización?", ["Mejora o corrección del sistema", "Un daño físico", "Un cable nuevo"], 0],
+        ["¿Por qué actualizar el sistema?", ["Mejorar seguridad y funcionamiento", "Perder archivos", "Desactivar programas"], 0],
+        ["¿Qué debemos hacer antes de cambios importantes?", ["Respaldar información", "Borrar todo", "Desconectar el disco"], 0]
+    ],
+
+    // 5. REDES Y CONECTIVIDAD
+    [
+        ["¿Qué es una red informática?", ["Dispositivos conectados para compartir recursos", "Un programa de dibujo", "Una impresora"], 0],
+        ["¿Qué identifica una dirección IP?", ["Un dispositivo en una red", "El tamaño de una pantalla", "Una contraseña"], 0],
+        ["¿Para qué sirve un router?", ["Dirigir el tráfico de red", "Imprimir documentos", "Editar videos"], 0],
+        ["¿Qué es Wi-Fi?", ["Tecnología de conexión inalámbrica", "Un disco duro", "Un sistema operativo"], 0],
+        ["¿Qué es una LAN?", ["Red de área local", "Un lenguaje de programación", "Una aplicación"], 0],
+        ["¿Qué es internet?", ["Red mundial de redes", "Un único computador", "Un teclado"], 0],
+        ["¿Qué es un servidor?", ["Equipo o sistema que ofrece servicios", "Una pantalla", "Un cable eléctrico"], 0],
+        ["¿Qué es un cliente en una red?", ["Dispositivo que solicita servicios", "Un router exclusivamente", "Una batería"], 0],
+        ["¿Qué función tiene un switch?", ["Conectar dispositivos dentro de una red", "Crear fotografías", "Reparar pantallas"], 0],
+        ["¿Qué es el ancho de banda?", ["Capacidad de transmisión de datos", "Tamaño del monitor", "Cantidad de teclas"], 0],
+        ["¿Qué es un protocolo?", ["Reglas para comunicar dispositivos", "Un archivo de imagen", "Un componente físico"], 0],
+        ["¿Qué significa DNS?", ["Sistema de nombres de dominio", "Disco de navegación", "Datos numéricos seguros"], 0],
+        ["¿Qué debemos hacer si falla internet?", ["Revisar conexiones y configuración", "Borrar todos los archivos", "Desarmar el monitor"], 0],
+        ["¿Qué protege una contraseña Wi-Fi?", ["El acceso a la red inalámbrica", "La pantalla", "El teclado"], 0],
+        ["¿Por qué es importante proteger una red?", ["Para evitar accesos no autorizados", "Para compartir claves públicamente", "Para desactivar internet"], 0]
+    ],
+
+    // 6. SOPORTE TECNICO
+    [
+        ["¿Qué es un diagnóstico técnico?", ["Identificar la causa de una falla", "Cambiar el fondo de pantalla", "Crear una cuenta"], 0],
+        ["¿Qué revisar si el computador no enciende?", ["Cable y alimentación eléctrica", "El color del escritorio", "El navegador"], 0],
+        ["¿Qué es mantenimiento preventivo?", ["Acciones para evitar fallas", "Reparar solo cuando se destruye", "Eliminar documentos"], 0],
+        ["¿Qué es mantenimiento correctivo?", ["Corregir una falla existente", "Cambiar el fondo", "Crear una carpeta"], 0],
+        ["¿Para qué sirve la limpieza física?", ["Evitar polvo y sobrecalentamiento", "Borrar el sistema", "Aumentar internet"], 0],
+        ["¿Qué es un periférico?", ["Dispositivo conectado al computador", "Un programa", "Una contraseña"], 0],
+        ["¿Qué hacer antes de abrir un equipo?", ["Apagarlo y desconectarlo", "Dejarlo encendido", "Mojarlo"], 0],
+        ["¿Qué es un antivirus?", ["Software que detecta amenazas", "Un cable", "Un monitor"], 0],
+        ["¿Qué puede causar sobrecalentamiento?", ["Acumulación de polvo o mala ventilación", "Un documento de texto", "El brillo bajo"], 0],
+        ["¿Qué es una copia de seguridad?", ["Respaldo de información", "Un virus", "Una conexión"], 0],
+        ["¿Qué hacer ante un error desconocido?", ["Investigar y documentar el problema", "Eliminar todo", "Ignorarlo"], 0],
+        ["¿Qué es un componente de hardware?", ["Una parte física del equipo", "Un programa", "Una página web"], 0],
+        ["¿Qué es software?", ["Conjunto de programas", "Una batería", "Un cable"], 0],
+        ["¿Por qué registrar una reparación?", ["Para mantener un historial técnico", "Para borrar datos", "Para apagar la red"], 0],
+        ["¿Qué actitud debe tener un técnico?", ["Paciencia y responsabilidad", "Descuido", "Improvisación peligrosa"], 0]
+    ],
+
+    // 7. APLICACIONES OFIMATICAS
+    [
+        ["¿Para qué sirve un procesador de texto?", ["Crear y editar documentos", "Reparar redes", "Diseñar circuitos"], 0],
+        ["¿Qué es una hoja de cálculo?", ["Herramienta para organizar datos y cálculos", "Un antivirus", "Un navegador"], 0],
+        ["¿Qué es una celda?", ["Intersección de fila y columna", "Una carpeta", "Una imagen"], 0],
+        ["¿Qué comienza una fórmula en Excel?", ["Signo igual", "Signo de interrogación", "Coma"], 0],
+        ["¿Para qué sirve SUMA?", ["Sumar valores", "Cambiar fuentes", "Insertar imágenes"], 0],
+        ["¿Qué es una presentación?", ["Conjunto de diapositivas", "Una base de datos", "Un sistema operativo"], 0],
+        ["¿Qué permite una gráfica?", ["Representar datos visualmente", "Eliminar fórmulas", "Apagar el equipo"], 0],
+        ["¿Qué es una plantilla?", ["Diseño predeterminado reutilizable", "Un virus", "Una contraseña"], 0],
+        ["¿Qué permite el corrector ortográfico?", ["Detectar posibles errores de escritura", "Crear tablas automáticamente", "Reparar internet"], 0],
+        ["¿Qué es una diapositiva?", ["Página de una presentación", "Fila de Excel", "Carpeta"], 0],
+        ["¿Qué hace copiar y pegar?", ["Reproducir contenido en otro lugar", "Borrar el sistema", "Cerrar la aplicación"], 0],
+        ["¿Qué es una tabla?", ["Organización de información en filas y columnas", "Un video", "Una contraseña"], 0],
+        ["¿Por qué guardar un documento?", ["Para conservar los cambios", "Para borrar información", "Para apagar internet"], 0],
+        ["¿Qué formato es común para documentos portables?", ["PDF", "MP3", "EXE"], 0],
+        ["¿Qué práctica mejora una presentación?", ["Usar contenido claro y ordenado", "Llenar cada diapositiva de texto", "Usar letras ilegibles"], 0]
+    ],
+
+    // 8. SEGURIDAD INFORMATICA
+    [
+        ["¿Qué es la ciberseguridad?", ["Protección de sistemas y datos", "Diseño de páginas", "Edición de fotografías"], 0],
+        ["¿Qué es phishing?", ["Engaño para robar información", "Una actualización", "Un programa de dibujo"], 0],
+        ["¿Cómo debe ser una contraseña segura?", ["Larga y difícil de adivinar", "123456", "El nombre propio"], 0],
+        ["¿Qué es un virus informático?", ["Programa malicioso", "Un componente físico", "Una conexión Wi-Fi"], 0],
+        ["¿Para qué sirve un firewall?", ["Controlar el tráfico de red", "Aumentar brillo", "Crear documentos"], 0],
+        ["¿Qué es la autenticación?", ["Verificar la identidad", "Eliminar archivos", "Cambiar la pantalla"], 0],
+        ["¿Qué es la privacidad?", ["Control sobre información personal", "Publicar todas las claves", "Compartir datos sin permiso"], 0],
+        ["¿Qué hacer ante un correo sospechoso?", ["No abrir enlaces y verificar remitente", "Enviar la contraseña", "Descargar todo"], 0],
+        ["¿Qué es el malware?", ["Software malicioso", "Un programa de hojas de cálculo", "Una red segura"], 0],
+        ["¿Por qué actualizar aplicaciones?", ["Corregir vulnerabilidades", "Eliminar la seguridad", "Compartir contraseñas"], 0],
+        ["¿Qué es una copia de seguridad?", ["Respaldo para recuperar datos", "Un virus", "Un anuncio"], 0],
+        ["¿Qué es el robo de identidad?", ["Uso indebido de datos personales", "Actualizar un programa", "Crear una carpeta"], 0],
+        ["¿Qué es la verificación en dos pasos?", ["Una capa adicional de autenticación", "Dos contraseñas públicas", "Desactivar el acceso"], 0],
+        ["¿Qué hacer si roban una cuenta?", ["Recuperarla y cambiar credenciales", "Ignorar el problema", "Compartir más datos"], 0],
+        ["¿Qué práctica es segura?", ["Usar redes confiables y proteger datos", "Abrir cualquier archivo", "Publicar información privada"], 0]
+    ],
+
+    // 9. INTELIGENCIA ARTIFICIAL
+    [
+        ["¿Qué es la inteligencia artificial?", ["Tecnología que realiza tareas asociadas a la inteligencia", "Un teclado", "Una batería"], 0],
+        ["¿Qué es aprendizaje automático?", ["Aprender patrones a partir de datos", "Reparar cables", "Diseñar muebles"], 0],
+        ["¿Qué es un dato de entrenamiento?", ["Información usada para entrenar un modelo", "Una pantalla", "Una contraseña"], 0],
+        ["¿Qué es un algoritmo?", ["Conjunto de instrucciones", "Un monitor", "Un cable"], 0],
+        ["¿Qué es un modelo de IA?", ["Sistema entrenado para realizar tareas", "Una impresora", "Una carpeta"], 0],
+        ["¿Qué es un chatbot?", ["Programa que conversa con usuarios", "Un disco duro", "Una red eléctrica"], 0],
+        ["¿Qué es un sesgo en IA?", ["Distorsión que puede afectar resultados", "Una actualización", "Un cable roto"], 0],
+        ["¿Por qué revisar respuestas de IA?", ["Pueden contener errores", "Siempre son perfectas", "Nunca cambian"], 0],
+        ["¿Qué es reconocimiento de imágenes?", ["Identificar contenido visual mediante sistemas", "Crear electricidad", "Imprimir documentos"], 0],
+        ["¿Qué es automatización?", ["Realizar tareas con poca intervención manual", "Borrar todos los datos", "Apagar internet"], 0],
+        ["¿Qué es un prompt?", ["Instrucción dada a una IA", "Un procesador", "Una carpeta"], 0],
+        ["¿Qué es ética en IA?", ["Uso responsable y justo de la tecnología", "Compartir datos privados", "Ocultar errores"], 0],
+        ["¿Qué es privacidad de datos?", ["Protección de información personal", "Publicación de contraseñas", "Borrar el navegador"], 0],
+        ["¿Puede una IA equivocarse?", ["Sí, sus resultados deben verificarse", "No, nunca", "Solo cuando está apagada"], 0],
+        ["¿Cuál es un uso educativo responsable?", ["Usarla como apoyo y verificar información", "Copiar sin aprender", "Entregar datos privados"], 0]
+    ],
+
+    // 10. ETICA Y CIUDADANIA DIGITAL
+    [
+        ["¿Qué es ciudadanía digital?", ["Participación responsable en entornos digitales", "Uso exclusivo de videojuegos", "Reparación de computadoras"], 0],
+        ["¿Qué es la huella digital?", ["Rastro que dejamos al usar internet", "Una contraseña", "Un componente"], 0],
+        ["¿Qué es respeto digital?", ["Tratar a otros correctamente en línea", "Insultar en redes", "Difundir rumores"], 0],
+        ["¿Qué es privacidad?", ["Protección de información personal", "Publicar todo", "Compartir claves"], 0],
+        ["¿Qué es ciberacoso?", ["Hostigamiento mediante medios digitales", "Una actualización", "Un buscador"], 0],
+        ["¿Qué hacer ante ciberacoso?", ["Guardar evidencias y buscar ayuda", "Responder con amenazas", "Compartirlo públicamente"], 0],
+        ["¿Qué son derechos digitales?", ["Derechos relacionados con el entorno digital", "Claves de acceso", "Archivos temporales"], 0],
+        ["¿Qué es una noticia falsa?", ["Información engañosa presentada como verdadera", "Una fuente oficial", "Una actualización"], 0],
+        ["¿Qué debemos verificar al compartir información?", ["La fuente y su veracidad", "Solo el título", "El número de comentarios"], 0],
+        ["¿Qué es propiedad intelectual?", ["Derechos sobre creaciones", "Una contraseña", "Una red"], 0],
+        ["¿Qué es plagio?", ["Presentar trabajo ajeno como propio", "Citar correctamente", "Crear contenido original"], 0],
+        ["¿Cómo citar una fuente?", ["Reconociendo autor y procedencia", "Ocultando al autor", "Copiando sin referencia"], 0],
+        ["¿Qué es identidad digital?", ["Representación de una persona en internet", "Un teclado", "Una memoria"], 0],
+        ["¿Qué significa actuar éticamente?", ["Tomar decisiones responsables y respetuosas", "Dañar a otros", "Difundir información privada"], 0],
+        ["¿Qué es una buena convivencia digital?", ["Comunicación respetuosa y responsable", "Insultos y amenazas", "Difusión de rumores"], 0]
+    ],
+
+    // 11. MATEMATICAS
+    [
+        ["¿Cuánto es 8 × 7?", ["56", "54", "64"], 0],
+        ["¿Cuánto es 15 + 27?", ["42", "40", "45"], 0],
+        ["¿Cuánto es 100 - 36?", ["64", "66", "74"], 0],
+        ["¿Cuánto es 9 × 9?", ["81", "72", "99"], 0],
+        ["¿Cuánto es 48 ÷ 6?", ["8", "6", "9"], 0],
+        ["¿Qué es una fracción?", ["Representación de una parte de un todo", "Una multiplicación", "Una figura solamente"], 0],
+        ["¿Cuánto es la mitad de 50?", ["25", "20", "30"], 0],
+        ["¿Cuánto es 25% de 100?", ["25", "50", "75"], 0],
+        ["¿Cuál es el valor de x en x + 5 = 12?", ["7", "5", "17"], 0],
+        ["¿Cuánto es 3²?", ["9", "6", "12"], 0],
+        ["¿Cuál es el perímetro de un cuadrado de lado 4?", ["16", "8", "12"], 0],
+        ["¿Cuánto es 2/4 simplificado?", ["1/2", "1/4", "2/2"], 0],
+        ["¿Qué es una ecuación?", ["Igualdad con una o más incógnitas", "Una figura", "Una suma únicamente"], 0],
+        ["¿Cuánto es 5 × (3 + 2)?", ["25", "20", "15"], 0],
+        ["¿Qué permite la estadística?", ["Analizar y organizar datos", "Reparar equipos", "Crear contraseñas"], 0]
+    ],
+
+    // 12. FISICA
+    [
+        ["¿Qué es la fuerza?", ["Interacción capaz de cambiar el movimiento", "Una unidad de tiempo", "Un tipo de energía eléctrica"], 0],
+        ["¿Qué es la masa?", ["Cantidad de materia", "Distancia recorrida", "Velocidad"], 0],
+        ["¿Cuál es la unidad de fuerza?", ["Newton", "Metro", "Segundo"], 0],
+        ["¿Cómo se calcula la velocidad media?", ["Distancia / tiempo", "Masa / volumen", "Tiempo / distancia"], 0],
+        ["¿Qué es la energía?", ["Capacidad de producir cambios o realizar trabajo", "Una distancia", "Una temperatura únicamente"], 0],
+        ["¿Qué mide el tiempo?", ["Duración de los acontecimientos", "Cantidad de materia", "Fuerza"], 0],
+        ["¿Qué es la gravedad?", ["Atracción entre cuerpos con masa", "Una forma de sonido", "Una unidad de longitud"], 0],
+        ["¿Cuál es la unidad de distancia del SI?", ["Metro", "Kilogramo", "Segundo"], 0],
+        ["¿Qué es la aceleración?", ["Cambio de velocidad respecto al tiempo", "Distancia total", "Cantidad de materia"], 0],
+        ["¿Qué establece la primera ley de Newton?", ["Un cuerpo mantiene su estado si no actúa una fuerza neta", "La energía desaparece", "La masa es velocidad"], 0],
+        ["¿Qué es la temperatura?", ["Medida relacionada con el estado térmico", "Una distancia", "Una fuerza"], 0],
+        ["¿Qué es el trabajo mecánico?", ["Transferencia de energía mediante una fuerza y desplazamiento", "Una masa", "Una unidad de tiempo"], 0],
+        ["¿Qué es la energía cinética?", ["Energía asociada al movimiento", "Energía almacenada por posición únicamente", "Temperatura"], 0],
+        ["¿Qué es la electricidad?", ["Fenómeno asociado a cargas eléctricas", "Una unidad de masa", "Un tipo de distancia"], 0],
+        ["Un vehículo recorre 100 km en 2 horas. ¿Cuál es su velocidad media?", ["50 km/h", "100 km/h", "200 km/h"], 0]
+    ],
+
+    // 13. LENGUA Y LITERATURA
+    [
+        ["¿Qué es la idea principal?", ["Información central de un texto", "Una palabra desconocida", "El número de páginas"], 0],
+        ["¿Qué es un sustantivo?", ["Palabra que nombra personas, lugares o cosas", "Una acción", "Una conexión"], 0],
+        ["¿Qué es un verbo?", ["Palabra que expresa acción o estado", "Nombre de una persona", "Signo de puntuación"], 0],
+        ["¿Qué es un adjetivo?", ["Palabra que describe al sustantivo", "Una acción", "Un artículo"], 0],
+        ["¿Qué es un cuento?", ["Narración breve", "Un informe científico", "Una lista"], 0],
+        ["¿Qué es un narrador?", ["Voz que cuenta una historia", "El lector exclusivamente", "El título"], 0],
+        ["¿Qué es una metáfora?", ["Figura que relaciona ideas por semejanza", "Una falta ortográfica", "Una pregunta"], 0],
+        ["¿Qué es un sinónimo?", ["Palabra de significado similar", "Palabra contraria", "Una oración"], 0],
+        ["¿Qué es un antónimo?", ["Palabra de significado contrario", "Una palabra igual", "Un párrafo"], 0],
+        ["¿Qué es comprensión lectora?", ["Interpretar y entender un texto", "Leer sin entender", "Contar letras"], 0],
+        ["¿Qué es un párrafo?", ["Conjunto de oraciones relacionadas", "Una sola letra", "Un título"], 0],
+        ["¿Para qué sirve la coma?", ["Separar elementos y organizar pausas", "Terminar siempre un libro", "Cambiar palabras"], 0],
+        ["¿Qué es una opinión?", ["Punto de vista personal", "Un dato siempre comprobado", "Un título"], 0],
+        ["¿Qué es un argumento?", ["Razón que apoya una idea", "Una palabra sin sentido", "Un saludo"], 0],
+        ["¿Qué ayuda a mejorar la escritura?", ["Leer, planificar y revisar", "No corregir", "Escribir sin organizar"], 0]
+    ],
+
+    // 14. INGLES
+    [
+        ["¿Qué significa Hello?", ["Hola", "Adiós", "Gracias"], 0],
+        ["¿Qué significa Book?", ["Libro", "Agua", "Casa"], 0],
+        ["¿Qué significa School?", ["Escuela", "Amigo", "Comida"], 0],
+        ["¿Qué significa Water?", ["Agua", "Libro", "Mesa"], 0],
+        ["¿Qué significa Friend?", ["Amigo", "Profesor", "Ventana"], 0],
+        ["¿Qué significa Good morning?", ["Buenos días", "Buenas noches", "Hasta luego"], 0],
+        ["¿Cómo se dice gracias en inglés?", ["Thank you", "Please", "Sorry"], 0],
+        ["¿Cómo se dice casa en inglés?", ["House", "Book", "Water"], 0],
+        ["¿Qué significa Apple?", ["Manzana", "Naranja", "Perro"], 0],
+        ["¿Cuál es el plural de cat?", ["Cats", "Cates", "Cat"], 0],
+        ["¿Qué significa I am a student?", ["Soy estudiante", "Tengo un libro", "Voy a casa"], 0],
+        ["¿Cómo se dice buenos días?", ["Good morning", "Good night", "Good bye"], 0],
+        ["¿Qué significa Red?", ["Rojo", "Azul", "Verde"], 0],
+        ["¿Qué significa Family?", ["Familia", "Escuela", "Amigo"], 0],
+        ["¿Cómo se dice hasta luego?", ["See you later", "Good morning", "Thank you"], 0]
+    ],
+
+    // 15. EMPRENDIMIENTO
+    [
+        ["¿Qué es un emprendimiento?", ["Iniciativa para crear valor", "Un sistema operativo", "Una operación matemática"], 0],
+        ["¿Qué es un cliente?", ["Persona que adquiere un producto o servicio", "Un proveedor exclusivamente", "Una herramienta"], 0],
+        ["¿Qué es un costo?", ["Valor de los recursos utilizados", "Una ganancia", "Una publicidad"], 0],
+        ["¿Qué es una venta?", ["Intercambio de un producto o servicio por un pago", "Un gasto", "Una deuda únicamente"], 0],
+        ["¿Qué es un plan de negocios?", ["Documento que organiza un proyecto", "Una contraseña", "Un programa de dibujo"], 0],
+        ["¿Qué es una idea de negocio?", ["Propuesta para resolver una necesidad", "Una factura", "Un gasto"], 0],
+        ["¿Qué es el presupuesto?", ["Estimación de ingresos y gastos", "Una publicidad", "Un producto"], 0],
+        ["¿Qué es la ganancia?", ["Diferencia positiva entre ingresos y costos", "Todo el dinero gastado", "Una deuda"], 0],
+        ["¿Qué es el mercado?", ["Espacio donde interactúan oferta y demanda", "Una computadora", "Un archivo"], 0],
+        ["¿Qué es la publicidad?", ["Comunicación para dar a conocer una oferta", "Un impuesto", "Una compra"], 0],
+        ["¿Qué es un proveedor?", ["Persona o empresa que suministra bienes o servicios", "Un cliente", "Un competidor únicamente"], 0],
+        ["¿Qué es la innovación?", ["Introducir mejoras o ideas nuevas", "Repetir errores", "Eliminar clientes"], 0],
+        ["¿Qué es una necesidad del cliente?", ["Problema o deseo que busca satisfacer", "Un gasto del negocio", "Un documento"], 0],
+        ["¿Qué es el ahorro?", ["Guardar parte de los recursos", "Gastar todo", "Aumentar las deudas"], 0],
+        ["¿Qué ayuda a un emprendimiento?", ["Planificar, conocer clientes y controlar costos", "Improvisar siempre", "Ignorar las necesidades"], 0]
+    ]
+
+];
+
+
+// ======================================================
+// MOSTRAR EXAMEN FINAL
+// ======================================================
+
+function mostrarExamenFinal(i) {
+
+    const materia = materiasEVA[i];
+    const modulos = listaModulos(materia);
+    const preguntas = bancoExamenes[i];
+
+    if (!materia || !preguntas) {
+        aviso("No se encontró el examen de esta materia.");
+        return;
+    }
+
+    if (
+        modulos.length !== 5 ||
+        !modulos.every((_,j) => progreso[clave(i,j)])
+    ) {
+        aviso("Primero debes completar los cinco módulos.");
+        return;
+    }
+
+    const anterior = examenesFinales[i];
+
+    main.innerHTML = `
+
+    <button class="eva-volver" onclick="mostrarModulos(${i})">
+        ← Volver a la materia
+    </button>
+
+    <section class="eva-panel">
+
+        <h1>📝 Examen final</h1>
+
+        <h2>${escapar(nombreMateria(materia))}</h2>
+
+        <p>Responde las 15 preguntas para demostrar lo aprendido.</p>
+
+        <p>Calificación máxima: 10 puntos.</p>
+
+        <p>Nota mínima para aprobar: 7/10.</p>
+
+        <p>Intento número: ${(anterior?.intentos || 0) + 1}</p>
+
+    </section>
+
+    <form id="formularioExamen">
+
+        ${preguntas.map((p,j) => `
+
+            <article class="eva-tarjeta">
+
+                <h3>${j+1}. ${p[0]}</h3>
+
+                ${p[1].map((op,k) => `
+
+                    <label style="display:block; padding:10px; margin:6px 0;">
+                        <input
+                            type="radio"
+                            name="pregunta${j}"
+                            value="${k}"
+                            required
+                        >
+                        ${String.fromCharCode(65+k)}. ${op}
+                    </label>
+
+                `).join("")}
+
+            </article>
+
+        `).join("")}
+
+        <button type="submit" class="eva-boton">
+            Finalizar examen y calcular nota
+        </button>
+
+    </form>
+
+    `;
+
+    document.getElementById("formularioExamen")
+        .addEventListener("submit", function(event) {
+
+            event.preventDefault();
+            evaluarExamenFinal(i);
+
+        });
+
+}
+
+
+// ======================================================
+// CALIFICAR EXAMEN FINAL
+// ======================================================
+
+function evaluarExamenFinal(i) {
+
+    const preguntas = bancoExamenes[i];
+
+    let correctas = 0;
+
+    for (let j = 0; j < preguntas.length; j++) {
+
+        const respuesta = document.querySelector(
+            `input[name="pregunta${j}"]:checked`
+        );
+
+        if (!respuesta) {
+            aviso("Debes responder todas las preguntas.");
+            return;
+        }
+
+        if (Number(respuesta.value) === preguntas[j][2]) {
+            correctas++;
+        }
+
+    }
+
+    const nota = Math.round((correctas / preguntas.length) * 100) / 10;
+
+    const aprobado = nota >= 7;
+
+    const intentosAnteriores = examenesFinales[i]?.intentos || 0;
+
+    examenesFinales[i] = {
+
+        aprobado: aprobado,
+        nota: nota,
+        correctas: correctas,
+        total: preguntas.length,
+        intentos: intentosAnteriores + 1,
+        fecha: new Date().toISOString()
+
+    };
+
+    guardarLocal();
+
+    main.innerHTML = `
+
+        <section class="eva-panel">
+
+            ${
+                aprobado
+                ? `
+                    <h1>🏆 ¡FELICIDADES!</h1>
+                    <h2>¡Has aprobado el examen final!</h2>
+                `
+                : `
+                    <h1>📚 Sigue aprendiendo</h1>
+                    <h2>Esta vez no alcanzaste la nota mínima.</h2>
+                `
+            }
+
+            <h2>Tu calificación: ${nota}/10</h2>
+
+            <p>Respuestas correctas: ${correctas} de ${preguntas.length}</p>
+
+            <p>Nota mínima: 7/10</p>
+
+            ${
+                aprobado
+                ? `
+                    <p>Ya puedes obtener tu certificado.</p>
+                    <button class="eva-boton" onclick="imprimirCertificado(${i})">
+                        Obtener certificado 🎓
+                    </button>
+                `
+                : `
+                    <p>Puedes estudiar nuevamente y repetir el examen.</p>
+                    <button class="eva-boton" onclick="mostrarExamenFinal(${i})">
+                        Volver a intentarlo
+                    </button>
+                `
+            }
+
+            <button class="eva-volver" onclick="mostrarModulos(${i})">
+                Volver a los módulos
+            </button>
+
+        </section>
+
+    `;
+
+    guardarDatos();
+
+}
 Object.assign(window, {
 
     mostrarFormulario,
@@ -1955,6 +2451,8 @@ Object.assign(window, {
     mostrarProgreso,
     mostrarDiplomas,
     imprimirCertificado,
+   mostrarExamenFinal,
+evaluarExamenFinal,
     cerrarSesion,
     seleccionarLetra
 
